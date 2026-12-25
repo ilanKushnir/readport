@@ -385,7 +385,8 @@ describe('a library that could not be read', () => {
 
 it('changes nothing when a scan cannot be recorded whole', () => {
   const id = seedReadyBook(FACETS_REV);
-  const broken = { rootDir: ROOT, relPath: 'b.epub', sizeBytes: 1, contentHash: undefined };
+  // An object is refused by every Node; undefined is a NULL from Node 26 on.
+  const broken = { rootDir: ROOT, relPath: 'b.epub', sizeBytes: 1, contentHash: {} };
   expect(() =>
     applyScan(db, { ...report('hash-2'), ebooks: [...report('hash-2').ebooks, broken as never] }),
   ).toThrow();
