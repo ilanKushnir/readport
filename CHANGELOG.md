@@ -4,6 +4,11 @@ Notable changes, newest first. Versions follow [semver](https://semver.org);
 while ReadPort is pre-1.0 a minor bump may still change a contract, and
 anything that does is called out under **Upgrading**.
 
+## 0.41.1 - 2026-12-25
+
+Publishes 0.41.0, which has no image of its own: one of its tests failed on
+Node 26, and nothing is published until every check passes.
+
 ## 0.41.0 - 2026-12-25
 
 A release of repairs. Scanning, playback, offline copies and accounts were
