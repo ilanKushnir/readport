@@ -15,6 +15,8 @@
  * app starts at the top.
  */
 
+import { onAccountGone } from '../state/account';
+
 export interface Anchor {
   /** The book whose card holds the place. */
   id: string;
@@ -75,6 +77,7 @@ export function forgetLibraryMemory(): void {
   views.clear();
   answers.clear();
 }
+onAccountGone(forgetLibraryMemory);
 
 /* --------------------------------------------------------------- the DOM */
 

@@ -66,9 +66,43 @@ export function localDay(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-/** Monday-first weekday index, 0..6, so a week reads the way a diary does. */
+/** Monday-first weekday index, 0..6. The buckets' own order; `weekShape` says how to show it. */
 export function weekdayIndex(d: Date): number {
   return (d.getDay() + 6) % 7;
+}
+
+/**
+ * The day a week starts on and the days that end it, as `weekdayIndex`
+ * numbers. In Israel that is Sunday, and Friday with Saturday.
+ *
+ * shortcut: a browser without Intl week data gets Monday and Saturday-Sunday,
+ * drop the fallback once every supported one has it.
+ */
+export function weekShape(tag: string): { first: number; weekend: number[] } {
+  type WeekInfo = { firstDay: number; weekend: number[] };
+  const locale = new Intl.Locale(tag) as Intl.Locale & {
+    getWeekInfo?: () => WeekInfo;
+    weekInfo?: WeekInfo;
+  };
+  const info = locale.getWeekInfo?.() ?? locale.weekInfo ?? { firstDay: 1, weekend: [6, 7] };
+  return { first: info.firstDay - 1, weekend: info.weekend.map((d) => d - 1) };
+}
+
+/** The last eight weeks of the daily totals, oldest first, each named by its first local day. */
+export function weeksOf(
+  daily: { day: string; seconds: number }[],
+  first: number,
+): { start: string; seconds: number }[] {
+  const weeks: { start: string; seconds: number }[] = [];
+  for (const row of daily) {
+    const start = new Date(`${row.day}T00:00:00`);
+    start.setDate(start.getDate() - ((weekdayIndex(start) - first + 7) % 7));
+    const key = localDay(start);
+    const last = weeks.at(-1);
+    if (last && last.start === key) last.seconds += row.seconds;
+    else weeks.push({ start: key, seconds: row.seconds });
+  }
+  return weeks.slice(-8);
 }
 
 /**
@@ -181,6 +215,9 @@ export interface Streak {
   today: boolean;
 }
 
+/** How far back the figures look: what a page asks the server for, and says it did. */
+export const WINDOW_DAYS = 90;
+
 /** A day counts once it has this much reading on it; a stray tap does not. */
 export const STREAK_MIN_SECONDS = 5 * 60;
 
@@ -213,7 +250,8 @@ export function streak(sessions: StatsSession[], now: Date): Streak {
   let prev: Date | null = null;
   for (const day of days) {
     const d = new Date(`${day}T00:00:00`);
-    if (prev && d.getTime() - prev.getTime() === 86_400_000) run += 1;
+    // Rounded: the night the clocks change, two midnights are 23 or 25 hours apart.
+    if (prev && Math.round((d.getTime() - prev.getTime()) / 86_400_000) === 1) run += 1;
     else run = 1;
     longest = Math.max(longest, run);
     prev = d;

@@ -11,13 +11,12 @@ const messages: Record<string, string> = {
   'common.delete': '削除',
   'common.remove': '除外',
   'common.retry': 'もう一度試す',
+  'common.loadFailed': '今は読み込めませんでした。',
   'common.back': '戻る',
   'common.continue': '続ける',
   'common.edit': '編集',
   'common.loading': '読み込み中',
   'common.dismiss': '消す',
-  'common.yes': 'はい',
-  'common.no': 'いいえ',
   'common.unknown': '不明',
   'common.ebook': '電子書籍',
   'common.audiobook': 'オーディオブック',
@@ -510,16 +509,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': '言語を{name}に設定しました',
   'library.book.languageAuto': '言語は再びファイルに従います',
   'library.book.languageFailed': '言語を変更できませんでした。',
-  'library.pair.handoffReady':
-    '読書とリスニングの切り替えの準備ができています。文の{pct}%が正確に切り替わり、残りはおおよその位置になるか利用できません。',
-  'library.pair.candidate':
-    '対応する可能性のある版が見つかりました。ペアリングで確認してください。',
-  'library.pair.linkedUnaligned':
-    'ペアの版がリンクされました。整合が完了するまでテキストと音声の切り替えは利用できません。',
-  'library.pair.unalignedNote':
-    'まだ整合されていません。整合が完了するまで版の切り替えは利用できません。',
-  'library.pair.manualLinkNote':
-    '同じ作品の電子書籍とオーディオブックを選んでください。リンク後に整合が実行されます。整合が完了するまで版の切り替えは利用できません。',
   'library.pair.switchUnaligned':
     '{kind, select, ebook {オーディオブック} other {電子書籍}}もお持ちです。両者のタイミング処理がまだ完了していないため、今のところ切り替えると最初から始まります。',
   'library.download.inProgress': 'ダウンロード中',
@@ -644,7 +633,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': '一緒に読むのをやめる',
   'reader.readAlong.audiobookFailed': 'オーディオブックを読み込めませんでした。',
-  'reader.readAlong.playFailed': 'この音声を再生できませんでした。',
   'reader.readAlong.formatFailed': 'この音声形式はお使いのブラウザで再生できませんでした。',
   'reader.readAlong.hint': '一緒に読んでいます。行をタップすると音声がそこに移動します',
   'reader.readAlong.stillLoading': 'ナレーションを読み込み中です。',
@@ -858,6 +846,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'ブックマークを削除できませんでした。',
   'player.toast.finished': '読了しました。お疲れさまでした',
   'player.toast.playbackBlocked': '再生がブロックされました。もう一度再生をタップしてください',
+  'player.toast.connectionLost': '接続が切れました。再生をタップしてもう一度お試しください。',
   'player.handoff.startingBefore':
     '{n, plural, other {ネタバレを防ぐため読書位置の#秒前から再生を開始します}}',
   'player.handoff.fromPosition': '読書位置から続きを再生します',
@@ -1099,15 +1088,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n}件が整合済み',
   'settings.overview.processing': '処理中',
   'settings.overview.running': '実行中',
-  'settings.overview.idle': '待機中',
   'settings.overview.waiting': '{n}件が待機中',
   'settings.overview.failed': '{n}件が失敗',
   'settings.overview.aligningNewMatches': '新しい一致を整合中',
   'settings.overview.manual': '手動',
   'settings.overview.ready': '準備完了',
-  'settings.overview.setUp': '設定済み',
+  'settings.overview.setUp': '設定',
   'settings.overview.toAlign': '整合待ち',
-  'settings.overview.needed': '必要',
+  'settings.overview.needed': 'が必要',
   'settings.overview.unavailable': '利用不可',
   'settings.overview.modelInstalled': 'モデル導入済み',
   'settings.overview.modelNotInstalled': 'モデル未導入',
@@ -1205,10 +1193,6 @@ const messages: Record<string, string> = {
     'ダウンロードはタイトルごとに明示的に行われます。各本のページから管理してください。',
   'settings.jobs.title': 'バックグラウンド処理',
   'settings.jobs.none': 'バックグラウンド処理はまだありません。',
-  'settings.jobs.type':
-    '{type, select, align {テキストに整合} model-download {モデルのダウンロード} scan {ライブラリのスキャン} index-ebook {電子書籍のインデックス作成} index-audio {オーディオブックのインデックス作成} pair-scan {ペアを検索} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {完了} failed {失敗} cancelled {キャンセル済み} running {実行中} other {待機中}}',
   'settings.account.title': 'アカウント',
   'settings.account.signedInAs': 'サインイン中のアカウント',
   'settings.account.role':
@@ -1268,7 +1252,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': '取り消せませんでした。',
   'settings.keys.namePlaceholder': '用途は? 例: Claude Code',
   'settings.keys.creating': '作成中…',
-  'settings.keys.newKey': '新しいキー',
   'settings.keys.connect': 'エージェントを接続',
   'settings.keys.preparing': '準備中…',
   'settings.keys.manualKey': 'またはスクリプト用にキーを手動で作成',
@@ -1375,8 +1358,6 @@ const messages: Record<string, string> = {
   'stats.when.less': '少ない',
   'stats.when.more': '多い',
   'stats.when.cell': '{day}、{hour}: {time}',
-  'stats.when.weekdays': '平日',
-  'stats.when.weekends': '週末',
   'stats.when.split': '読書の{weekdayPct}%が平日、{weekendPct}%が週末です。',
   'stats.best.title': '最も読書がはかどる時間帯',
   'stats.best.collecting':
@@ -1399,8 +1380,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': '読書',
   'stats.split.listening': 'リスニング',
   'stats.split.words': '{n, plural, other {#語読んだ}}',
-  'stats.split.wordsUnknown':
-    '単語数は、サーバーが長さを把握している本についてのみ集計されます。今週の本はどれも該当しませんでした。',
   'stats.split.pace': '1分あたり約{n}語',
   'stats.split.sitting': '通常のセッションは{time}、最長は{longest}でした。',
   'stats.books.title': '読書中の本',
@@ -1422,7 +1401,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     '直近のセッションのみ表示しています。それより古いものも合計には含まれています。',
   'stats.strip.title': '今週の読書',
-  'stats.strip.empty': '読書の統計はここに表示されます。',
+  'stats.strip.sittings': '{n, plural, other {#回}}',
   'stats.strip.open': '統計を見る',
 
   // friends
@@ -1733,7 +1712,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'リンクを選択してコピーしてください',
   'share.sheet.native': '共有…',
   'share.sheet.text': '{name}さんがReadPortで『{title}』をあなたと共有しました',
-  'share.sheet.creating': 'リンクを作成しています…',
   'share.sheet.failed': '今はリンクを作成できませんでした。',
   'share.page.checking': 'リンクを確認しています…',
   'share.page.invalidTitle': 'この共有リンクはすでに無効です',

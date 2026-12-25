@@ -3,7 +3,7 @@ import { idbAll, idbClear, idbDelete, idbGet, idbPut, STORES } from '../progress
 import { type BookSummary, type Locator, type SwitchResolution } from '@readport/shared';
 import { type MessageKey } from '../i18n/messages/en';
 import { holdAwake } from '../lib/wakeLock';
-import { OFFLINE_CACHE } from './names';
+import { OFFLINE_CACHE, OFFLINE_OWNER_KEY } from './names';
 
 /**
  * Explicit per-title offline packages. Downloads go into a dedicated Cache
@@ -158,13 +158,6 @@ export function downloadPercent(
 export function preparedFraction(dl: Pick<DownloadState, 'prepared'>): number {
   const p = dl.prepared;
   return p && p.total > 0 ? Math.min(1, p.done / p.total) : 0;
-}
-
-/** Downloads this device is working on right now, newest first. */
-export async function listActiveDownloads(): Promise<DownloadState[]> {
-  return (await listDownloads())
-    .filter((d) => d.status === 'downloading' || d.status === 'error')
-    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
 }
 
 export async function getDownloadState(bookId: string): Promise<DownloadState | null> {
@@ -651,6 +644,26 @@ async function readBody(
   return whole.buffer;
 }
 
+/**
+ * Sign an empty cache with the account filling it. The service worker deletes
+ * unsigned content as somebody else's (reconcileCacheOwner in public/sw.js),
+ * and it never sees a download's own requests, so it cannot sign for one.
+ */
+async function claimCache(cache: Cache, signal: AbortSignal, hooks: RetryHooks): Promise<void> {
+  if ((await cache.keys()).length > 0) return;
+  const { user } = await withRetry(
+    signal,
+    () => api<{ user: { id: string } }>('/api/auth/me', { signal }),
+    hooks,
+  );
+  await cache.put(
+    OFFLINE_OWNER_KEY,
+    new Response(JSON.stringify({ userId: user.id }), {
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
+}
+
 /** Download + verify one non-chunked entry; returns stored byte count. */
 export async function downloadEntry(
   cache: Cache,
@@ -659,7 +672,13 @@ export async function downloadEntry(
   hooks: RetryHooks = {},
 ): Promise<number> {
   const existing = await cache.match(entry.url);
-  if (existing) return Number(existing.headers.get('content-length') ?? 0);
+  if (existing) {
+    // Kept from an earlier attempt: still this book's, or from before it was
+    // replaced? Old chapters are never left beside new ones.
+    const kept = entry.sha256 ? await sha256Hex(await existing.arrayBuffer()) : null;
+    if (kept === null || kept === entry.sha256)
+      return Number(existing.headers.get('content-length') ?? 0);
+  }
   return withRetry(
     signal,
     () =>
@@ -1217,6 +1236,7 @@ async function runDownload(
   await save();
   const cache = await caches.open(OFFLINE_CACHE);
   try {
+    await claimCache(cache, signal, hooks('saving'));
     for (const entry of manifest.urls) {
       if (signal.aborted) {
         state.status = 'cancelled';

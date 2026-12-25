@@ -16,7 +16,7 @@ export const library = {
     '{n, plural, one {# book on this shelf is on a drive that is not mounted.} other {# books on this shelf are on a drive that is not mounted.}}',
   'library.stats':
     '{ebooks, plural, one {# ebook} other {# ebooks}} · {audio, plural, one {# audiobook} other {# audiobooks}}{paired, plural, =0 {} other { · # paired}}',
-  'library.scanning': 'Scanning your libraries - new books appear as they are indexed.',
+  'library.scanning': 'Scanning your libraries. New books appear as they are indexed.',
   // The toolbar: search, format, sort
   'library.searchPlaceholder': 'Search title, author, series',
   'library.searchLabel': 'Search this shelf',
@@ -49,7 +49,7 @@ export const library = {
   // Book cards in the grid
   'library.card.details': '{title} details',
   'library.card.audioFormat': 'AUDIO',
-  'library.card.syncedTitle': 'Synced - switching lands in the same place',
+  'library.card.syncedTitle': 'Synced: switching lands in the same place',
   'library.card.downloadedTitle': 'Downloaded to this device',
   'library.card.finished': 'Finished',
   'library.card.indexing': 'Indexing…',
@@ -62,7 +62,7 @@ export const library = {
     '{app} is going through your folders. Books appear here as it finds them.',
   'library.empty.goneTitle': 'That shelf is no longer here',
   'library.empty.goneBody':
-    'It was removed - on this device or another one. The books that were on it are all still in your library.',
+    'It was removed, on this device or another one. The books that were on it are all still in your library.',
   'library.empty.backToLibrary': 'Back to the library',
   'library.empty.noMatchesTitle': 'No matches',
   'library.empty.noMatchesBody': 'Nothing here matches this search or filter.',
@@ -116,7 +116,7 @@ export const library = {
     '{n, plural, one {# book is on a drive that is not mounted, so it is not shown here.} other {# books are on a drive that is not mounted, so they are not shown here.}}',
   'library.queue.loadFailedTitle': 'Your reading list could not be loaded',
   'library.queue.loadFailedBody':
-    'Nothing is lost - the list is on the server and will be here when it answers.',
+    'Nothing is lost: the list is on the server and will be here when it answers.',
   'library.queue.emptyTitle': 'Nothing queued yet',
   'library.queue.emptyBody':
     'Press the + on any cover, then Read next to put a book at the front of the line, or Add to reading list to put it at the end.',
@@ -132,7 +132,7 @@ export const library = {
   'library.queue.takenOff': 'Taken off your reading list',
   'library.queue.undo': 'Undo',
   'library.queue.removeFailed': 'Could not remove that just now.',
-  'library.queue.reorderFailed': 'Could not save the new order - check the connection.',
+  'library.queue.reorderFailed': 'Could not save the new order. Check the connection.',
   // The book page: hero, banners, actions
   'library.book.loadFailed': 'Could not load this book.',
   'library.book.seriesIndex': '#{n}',
@@ -150,7 +150,8 @@ export const library = {
   'library.book.readAlong': 'Read along',
   'library.book.readAlongHint': 'The page, with the narration playing over it',
   'library.book.readAlongNotReady': 'Read along unlocks once the pair is aligned',
-  'library.book.readAlongSyncing': 'Ready from the start - the rest of the book is still syncing',
+  'library.book.readAlongSyncing':
+    'Ready from the start, while the rest of the book is still syncing',
   'library.book.opening': 'Opening…',
   'library.book.part': 'Part {n}',
   // The book's own file, as opposed to Save offline
@@ -166,9 +167,9 @@ export const library = {
   'library.offline.saving': 'Saving offline',
   'library.offline.saved': 'Saved offline',
   'library.offline.saveLabel': 'Save offline, to open without a connection',
-  'library.offline.retryLabel': 'Save offline - the last attempt failed',
+  'library.offline.retryLabel': 'Save offline (the last attempt failed)',
   'library.offline.savingPct': 'Saving offline, {pct}',
-  'library.offline.savedManage': 'Saved offline - manage the offline copy',
+  'library.offline.savedManage': 'Saved offline. Manage the offline copy',
   'library.offline.askTitle': 'Save offline?',
   'library.offline.starting': 'Saving offline…',
   'library.offline.startingBoth': 'Saving both editions offline…',
@@ -180,9 +181,9 @@ export const library = {
     'A possible {kind, select, ebook {audiobook} other {ebook}} edition was found and is waiting for review.',
   'library.book.review': 'Review',
   'library.book.switchNotStored':
-    'This spot was not stored for offline switching - opening the other edition.',
-  'library.book.switchNoPosition': 'No aligned position here - opening the other edition.',
-  'library.book.switchFailed': 'Could not resolve the position - opening the other edition.',
+    'This spot was not stored for offline switching. Opening the other edition.',
+  'library.book.switchNoPosition': 'No aligned position here. Opening the other edition.',
+  'library.book.switchFailed': 'Could not resolve the position. Opening the other edition.',
   // The book page: chapters, annotations, description
   'library.book.chaptersLabel': 'Chapters',
   'library.book.chaptersHead': 'Chapters ({n})',
@@ -291,16 +292,7 @@ export const library = {
   'library.book.languageSet': 'Language set to {name}',
   'library.book.languageAuto': 'Language follows the file again',
   'library.book.languageFailed': 'Could not change the language.',
-  // What owning both editions means (lib/pairLabel.ts)
-  'library.pair.handoffReady':
-    'Read/listen handoff is ready - {pct}% of sentences switch exactly; the rest is approximate or unavailable.',
-  'library.pair.candidate': 'A possible matching edition was found - review it in Pairing.',
-  'library.pair.linkedUnaligned':
-    'Paired edition linked. Switching between text and audio is unavailable until alignment completes.',
-  'library.pair.unalignedNote':
-    'Not aligned yet - switching between editions is unavailable until alignment completes.',
-  'library.pair.manualLinkNote':
-    'Choose an ebook and an audiobook of the same work. Alignment runs after linking; switching between editions is unavailable until alignment completes.',
+  // What owning both editions means
   'library.pair.switchUnaligned':
     'You own {kind, select, ebook {the audiobook} other {the ebook}} too. Timing the two together has not finished, so moving between them will start at the beginning for now.',
 
@@ -407,13 +399,13 @@ export const library = {
     'Offline downloads need HTTPS (or localhost). See the self-hosting guide in the {app} README.',
   // The offline sheet: before, during and after a download
   'library.download.askLede':
-    'Keep {title} on this device for flights and dead zones - about {bytes}{kind, select, ebook { including images} other { of audio}}. {kind, select, ebook {Reading} other {Listening}} works fully offline and your position syncs back when you reconnect. Signing out removes offline copies.',
+    'Keep {title} on this device for flights and dead zones. It takes about {bytes}{kind, select, ebook { including images} other { of audio}}. {kind, select, ebook {Reading} other {Listening}} works fully offline and your position syncs back when you reconnect. Signing out removes offline copies.',
   'library.download.companionSeparate':
     'The {kind, select, ebook {audiobook} other {ebook}} edition is a separate download{hasSize, select, true { of about {size}} other {}}. Take only this one and you will have the {kind, select, ebook {text} other {audio}} offline but not the other, and no way to switch between them until you reconnect.',
   'library.download.partialLede':
     '{bytes} from the last attempt is still on this device. Starting again continues from there; removing it frees the space now.',
   'library.download.interruptedLede':
-    'The download was interrupted - starting again continues from where it stopped.',
+    'The download was interrupted. Starting again continues from where it stopped.',
   'library.download.onlyThis': '{kind, select, ebook {Ebook} other {Audiobook}} only ({size})',
   'library.download.retry': 'Retry download',
   'library.download.removePartial': 'Remove partial download',

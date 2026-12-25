@@ -4,6 +4,7 @@ import { useToast } from '../components/ui';
 import { IconChat, IconClose, IconLink, IconShare } from '../components/icons';
 import { useSession } from '../state/session';
 import { useT } from '../i18n';
+import { copyText } from '../lib/clipboard';
 import { createShare, currentShare, revokeShare } from './api';
 
 /**
@@ -84,14 +85,12 @@ export function ShareMenu({ bookId, title }: { bookId: string; title: string }) 
     `${t('share.sheet.text', { name: user?.displayName ?? user?.username ?? '', title })} ${url}`;
 
   const copy = async () => {
-    const l = await ensure();
-    if (!l) return;
-    try {
-      await navigator.clipboard.writeText(l.url);
-      toast.show(t('share.sheet.copied'));
-    } catch {
-      toast.show(t('share.sheet.copyFailed'));
-    }
+    const making = ensure();
+    const copied = await copyText(
+      link ? link.url : making.then((l) => (l ? l.url : Promise.reject(new Error('no link')))),
+    );
+    if (!(await making)) return;
+    toast.show(t(copied ? 'share.sheet.copied' : 'share.sheet.copyFailed'));
     close();
   };
   const whatsapp = async () => {

@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': '삭제',
   'common.remove': '제거',
   'common.retry': '다시 시도',
+  'common.loadFailed': '지금은 불러올 수 없습니다.',
   'common.back': '뒤로',
   'common.continue': '계속',
   'common.edit': '편집',
   'common.loading': '로드 중',
   'common.dismiss': '무시',
-  'common.yes': '예',
-  'common.no': '아니요',
   'common.unknown': '알 수 없음',
   'common.ebook': '전자책',
   'common.audiobook': '오디오북',
@@ -496,15 +495,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': '언어가 {name}(으)로 설정됨',
   'library.book.languageAuto': '언어가 다시 파일을 따릅니다',
   'library.book.languageFailed': '언어를 변경할 수 없습니다.',
-  'library.pair.handoffReady':
-    '읽기/듣기 전환이 준비되었습니다 - 문장의 {pct}%가 정확히 전환되며, 나머지는 근사치이거나 사용할 수 없습니다.',
-  'library.pair.candidate': '일치할 가능성이 있는 판을 찾았습니다. 페어링에서 검토하세요.',
-  'library.pair.linkedUnaligned':
-    '페어링된 판이 연결되었습니다. 정렬이 완료될 때까지 텍스트와 오디오 간 전환은 사용할 수 없습니다.',
-  'library.pair.unalignedNote':
-    '아직 정렬되지 않았습니다. 정렬이 완료될 때까지 판 간 전환은 사용할 수 없습니다.',
-  'library.pair.manualLinkNote':
-    '같은 작품의 전자책과 오디오북을 선택하세요. 연결 후 정렬이 진행되며, 정렬이 완료될 때까지 판 간 전환은 사용할 수 없습니다.',
   'library.pair.switchUnaligned':
     '{kind, select, ebook {오디오북} other {전자책}}도 가지고 계십니다. 둘을 맞추는 작업이 아직 끝나지 않아, 지금은 전환하면 처음부터 시작됩니다.',
   'library.download.inProgress': '진행 중인 다운로드',
@@ -625,7 +615,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': '읽으며 듣기 중지',
   'reader.readAlong.audiobookFailed': '오디오북을 불러올 수 없습니다.',
-  'reader.readAlong.playFailed': '이 오디오를 재생할 수 없습니다.',
   'reader.readAlong.formatFailed': '이 오디오 형식은 브라우저에서 재생할 수 없습니다.',
   'reader.readAlong.hint': '읽으며 듣는 중 - 아무 줄이나 탭하면 낭독이 그 위치로 이동합니다',
   'reader.readAlong.stillLoading': '낭독을 아직 불러오는 중입니다.',
@@ -836,6 +825,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': '책갈피를 삭제할 수 없습니다.',
   'player.toast.finished': '완료 - 잘 하셨습니다',
   'player.toast.playbackBlocked': '재생이 차단됨 - 재생을 다시 누르세요',
+  'player.toast.connectionLost': '연결이 끊어졌습니다. 다시 시도하려면 재생을 누르세요.',
   'player.handoff.startingBefore':
     '{n, plural, other {스포일러 방지를 위해 읽던 위치보다 #초 앞에서 시작합니다}}',
   'player.handoff.fromPosition': '읽던 위치에서 이어집니다',
@@ -1066,15 +1056,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n}개 정렬됨',
   'settings.overview.processing': '처리 중',
   'settings.overview.running': '실행 중',
-  'settings.overview.idle': '유휴',
   'settings.overview.waiting': '{n}개 대기 중',
   'settings.overview.failed': '{n}개 실패',
   'settings.overview.aligningNewMatches': '새 일치 항목 정렬 중',
   'settings.overview.manual': '수동',
   'settings.overview.ready': '준비됨',
-  'settings.overview.setUp': '설정됨',
+  'settings.overview.setUp': '설정',
   'settings.overview.toAlign': '정렬 대기',
-  'settings.overview.needed': '필요함',
+  'settings.overview.needed': '필요',
   'settings.overview.unavailable': '사용 불가',
   'settings.overview.modelInstalled': '모델 설치됨',
   'settings.overview.modelNotInstalled': '모델이 아직 설치되지 않음',
@@ -1172,10 +1161,6 @@ const messages: Record<string, string> = {
     '다운로드는 책마다 명시적으로 이루어지며, 각 책 페이지에서 관리합니다.',
   'settings.jobs.title': '백그라운드 작업',
   'settings.jobs.none': '아직 백그라운드 작업이 없습니다.',
-  'settings.jobs.type':
-    '{type, select, align {텍스트에 정렬} model-download {모델 다운로드} scan {라이브러리 스캔} index-ebook {전자책 색인} index-audio {오디오북 색인} pair-scan {페어 찾기} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {완료} failed {실패} cancelled {취소됨} running {실행 중} other {대기 중}}',
   'settings.account.title': '계정',
   'settings.account.signedInAs': '로그인 계정',
   'settings.account.role':
@@ -1235,7 +1220,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': '철회할 수 없습니다.',
   'settings.keys.namePlaceholder': '용도가 무엇인가요? 예: Claude Code',
   'settings.keys.creating': '만드는 중…',
-  'settings.keys.newKey': '새 키',
   'settings.keys.connect': '에이전트 연결',
   'settings.keys.preparing': '준비 중…',
   'settings.keys.manualKey': '또는 스크립트용 키를 직접 만들기',
@@ -1340,8 +1324,6 @@ const messages: Record<string, string> = {
   'stats.when.less': '적음',
   'stats.when.more': '많음',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': '평일',
-  'stats.when.weekends': '주말',
   'stats.when.split': '독서의 {weekdayPct}%는 평일, {weekendPct}%는 주말입니다.',
   'stats.best.title': '가장 잘 읽히는 시간대',
   'stats.best.collecting':
@@ -1364,8 +1346,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': '읽기',
   'stats.split.listening': '듣기',
   'stats.split.words': '{n, plural, other {#단어 읽음}}',
-  'stats.split.wordsUnknown':
-    '단어 수는 서버가 길이를 아는 책만 집계합니다. 이번 주에는 해당하는 책이 없었습니다.',
   'stats.split.pace': '분당 약 {n}단어',
   'stats.split.sitting': '일반적인 세션은 {time}이며, 가장 길었던 세션은 {longest}였습니다.',
   'stats.books.title': '읽는 중인 책',
@@ -1386,7 +1366,7 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': '완독한 책',
   'stats.alltime.truncated': '가장 최근 세션만 표시됩니다. 그 이전 것도 합계에는 포함됩니다.',
   'stats.strip.title': '이번 주 독서',
-  'stats.strip.empty': '독서 통계가 여기에 표시됩니다.',
+  'stats.strip.sittings': '{n, plural, other {#회}}',
   'stats.strip.open': '통계 보기',
 
   // friends
@@ -1696,7 +1676,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': '링크를 선택하여 복사하세요',
   'share.sheet.native': '공유…',
   'share.sheet.text': '{name}님이 ReadPort에서 {title}을(를) 당신과 공유했습니다',
-  'share.sheet.creating': '링크를 만드는 중…',
   'share.sheet.failed': '지금은 링크를 만들 수 없습니다.',
   'share.page.checking': '링크를 확인하는 중…',
   'share.page.invalidTitle': '이 공유 링크는 더 이상 유효하지 않습니다',

@@ -7,11 +7,11 @@ import {
   buildExportDocument,
   directionOf,
   exportFileName,
-  isolate,
   typesetLanguage,
   type ExportInput,
   type ExportWords,
 } from './exportDocument';
+import { isolate } from '../lib/format';
 import { DEFAULT_PREFERENCES, type ExportOptions } from './exportOptions';
 import { chapterStarts, type SectionHead } from './organise';
 

@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Ta bort',
   'common.remove': 'Ta bort',
   'common.retry': 'Försök igen',
+  'common.loadFailed': 'Det gick inte att läsa in just nu.',
   'common.back': 'Tillbaka',
   'common.continue': 'Fortsätt',
   'common.edit': 'Redigera',
   'common.loading': 'Läser in',
   'common.dismiss': 'Stäng',
-  'common.yes': 'Ja',
-  'common.no': 'Nej',
   'common.unknown': 'Okänd',
   'common.ebook': 'E-bok',
   'common.audiobook': 'Ljudbok',
@@ -500,15 +499,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Språk inställt till {name}',
   'library.book.languageAuto': 'Språket följer filen igen',
   'library.book.languageFailed': 'Kunde inte ändra språket.',
-  'library.pair.handoffReady':
-    'Växling mellan läsning och lyssning är redo – {pct}% av meningarna växlar exakt; resten är ungefärligt eller otillgängligt.',
-  'library.pair.candidate': 'En möjlig matchande utgåva hittades – granska den under Parning.',
-  'library.pair.linkedUnaligned':
-    'Parad utgåva länkad. Växling mellan text och ljud är inte tillgänglig förrän synkroniseringen är klar.',
-  'library.pair.unalignedNote':
-    'Inte synkad än – växling mellan utgåvor är inte tillgänglig förrän synkroniseringen är klar.',
-  'library.pair.manualLinkNote':
-    'Välj en e-bok och en ljudbok av samma verk. Synkroniseringen körs efter länkning; växling mellan utgåvor är inte tillgänglig förrän synkroniseringen är klar.',
   'library.pair.switchUnaligned':
     'Du äger även {kind, select, ebook {ljudboken} other {e-boken}}. Tidsättningen av de två tillsammans är inte klar än, så att flytta mellan dem börjar från början för nu.',
   'library.download.inProgress': 'Pågående nedladdningar',
@@ -633,7 +623,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Sluta läsa med',
   'reader.readAlong.audiobookFailed': 'Ljudboken kunde inte läsas in.',
-  'reader.readAlong.playFailed': 'Det här ljudet kunde inte spelas upp.',
   'reader.readAlong.formatFailed': 'Det här ljudformatet kunde inte spelas upp av din webbläsare.',
   'reader.readAlong.hint': 'Läser med – tryck på valfri rad för att flytta rösten dit',
   'reader.readAlong.stillLoading': 'Uppläsningen läses fortfarande in.',
@@ -844,6 +833,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Kunde inte ta bort bokmärket.',
   'player.toast.finished': 'Klar – bra jobbat',
   'player.toast.playbackBlocked': 'Uppspelning blockerad – tryck på spela upp igen',
+  'player.toast.connectionLost': 'Anslutningen bröts. Tryck på spela upp för att försöka igen.',
   'player.handoff.startingBefore':
     '{n, plural, one {Börjar # sekund före din läsposition, så inget avslöjas} other {Börjar # sekunder före din läsposition, så inget avslöjas}}',
   'player.handoff.fromPosition': 'Fortsätter från din läsposition',
@@ -1084,13 +1074,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} synkade',
   'settings.overview.processing': 'Bearbetning',
   'settings.overview.running': 'pågår',
-  'settings.overview.idle': 'overksam',
   'settings.overview.waiting': '{n} väntar',
   'settings.overview.failed': '{n} misslyckades',
   'settings.overview.aligningNewMatches': 'Synkar nya matchningar',
   'settings.overview.manual': 'Manuellt',
   'settings.overview.ready': 'Redo',
-  'settings.overview.setUp': 'Konfigurerad',
+  'settings.overview.setUp': 'Konfigurering',
   'settings.overview.toAlign': 'att synka',
   'settings.overview.needed': 'behövs',
   'settings.overview.unavailable': 'Inte tillgänglig',
@@ -1188,10 +1177,6 @@ const messages: Record<string, string> = {
     'Nedladdningar är per titel och explicita – hantera dem från varje boksida.',
   'settings.jobs.title': 'Bakgrundsaktivitet',
   'settings.jobs.none': 'Inga bakgrundsjobb än.',
-  'settings.jobs.type':
-    '{type, select, align {Synka mot texten} model-download {Modellnedladdning} scan {Biblioteksskanning} index-ebook {Indexera e-bok} index-audio {Indexera ljudbok} pair-scan {Leta efter par} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Klar} failed {Misslyckades} cancelled {Avbruten} running {Pågår} other {I kö}}',
   'settings.account.title': 'Konto',
   'settings.account.signedInAs': 'Inloggad som',
   'settings.account.role':
@@ -1250,7 +1235,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Kunde inte återkalla den.',
   'settings.keys.namePlaceholder': 'Vad är den till för? t.ex. Claude Code',
   'settings.keys.creating': 'Skapar…',
-  'settings.keys.newKey': 'Ny nyckel',
   'settings.keys.connect': 'Anslut en agent',
   'settings.keys.preparing': 'Förbereder…',
   'settings.keys.manualKey': 'Eller skapa en nyckel för hand, för ett skript',
@@ -1355,8 +1339,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'mindre',
   'stats.when.more': 'mer',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Vardagar',
-  'stats.when.weekends': 'Helger',
   'stats.when.split': '{weekdayPct}% av din läsning sker på vardagar, {weekendPct}% på helgen.',
   'stats.best.title': 'Din bästa tid att läsa',
   'stats.best.collecting':
@@ -1381,8 +1363,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Läsning',
   'stats.split.listening': 'Lyssning',
   'stats.split.words': '{n, plural, one {# ord läst} other {# ord lästa}}',
-  'stats.split.wordsUnknown':
-    'Ord räknas för böcker vars längd servern känner till; ingen av den här veckans var det.',
   'stats.split.pace': 'omkring {n} ord i minuten',
   'stats.split.sitting': 'Ett typiskt läspass är {time}; det längsta var {longest}.',
   'stats.books.title': 'Pågående',
@@ -1403,7 +1383,7 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'Avslutade böcker',
   'stats.alltime.truncated': 'Visar de senaste läspassen; de äldre räknas ändå med i totalerna.',
   'stats.strip.title': 'Din vecka',
-  'stats.strip.empty': 'Din lässtatistik visas här.',
+  'stats.strip.sittings': '{n, plural, one {# läspass} other {# läspass}}',
   'stats.strip.open': 'Se din statistik',
 
   // friends
@@ -1717,7 +1697,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Markera och kopiera länken',
   'share.sheet.native': 'Dela…',
   'share.sheet.text': '{name} delade {title} med dig på ReadPort',
-  'share.sheet.creating': 'Skapar länken…',
   'share.sheet.failed': 'Kunde inte skapa en länk just nu.',
   'share.page.checking': 'Kontrollerar länken…',
   'share.page.invalidTitle': 'Den här delningslänken är inte längre giltig',

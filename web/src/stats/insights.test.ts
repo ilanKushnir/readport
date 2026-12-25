@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   bestWindow,
   bookInsights,
@@ -16,6 +16,8 @@ import {
   streak,
   summarise,
   weekdayIndex,
+  weekShape,
+  weeksOf,
   type StatsBook,
   type StatsResponse,
   type StatsSession,
@@ -71,6 +73,28 @@ describe('weekdayIndex', () => {
   it('is Monday-first', () => {
     expect(weekdayIndex(new Date('2026-09-21T12:00:00'))).toBe(0); // a Monday
     expect(weekdayIndex(new Date('2026-09-27T12:00:00'))).toBe(6); // the Sunday after
+  });
+});
+
+describe('weekShape', () => {
+  it('follows the place: Monday in Germany, Sunday and a Friday weekend in Israel', () => {
+    expect(weekShape('de-DE')).toEqual({ first: 0, weekend: [5, 6] });
+    expect(weekShape('he-IL')).toEqual({ first: 6, weekend: [4, 5] });
+    expect(weekShape('en-IL')).toEqual({ first: 6, weekend: [4, 5] });
+  });
+});
+
+describe('weeksOf', () => {
+  const daily = ['2026-09-19', '2026-09-20', '2026-09-21'].map((day) => ({ day, seconds: 60 }));
+  it('cuts the days where the week starts and names each week by that local day', () => {
+    expect(weeksOf(daily, 0)).toEqual([
+      { start: '2026-09-14', seconds: 120 },
+      { start: '2026-09-21', seconds: 60 },
+    ]);
+    expect(weeksOf(daily, 6)).toEqual([
+      { start: '2026-09-13', seconds: 60 },
+      { start: '2026-09-20', seconds: 120 },
+    ]);
   });
 });
 
@@ -135,6 +159,20 @@ describe('streak', () => {
       now,
     );
     expect(s).toEqual({ current: 0, longest: 3, today: false });
+  });
+});
+
+describe('streak over the night the clocks change', () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it('counts two days in a row as two, 23 or 25 hours apart', () => {
+    process.env.TZ = 'America/New_York';
+    const read = ['2026-03-07', '2026-03-08', '2026-03-09'].map((d) =>
+      sitting(`${d}T20:00:00`, 10),
+    );
+    expect(streak(read, new Date('2026-03-20T09:00:00')).longest).toBe(3);
   });
 });
 

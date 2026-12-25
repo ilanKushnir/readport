@@ -11,13 +11,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Löschen',
   'common.remove': 'Entfernen',
   'common.retry': 'Erneut versuchen',
+  'common.loadFailed': 'Das konnte gerade nicht geladen werden.',
   'common.back': 'Zurück',
   'common.continue': 'Fortfahren',
   'common.edit': 'Bearbeiten',
   'common.loading': 'Wird geladen',
   'common.dismiss': 'Verwerfen',
-  'common.yes': 'Ja',
-  'common.no': 'Nein',
   'common.unknown': 'Unbekannt',
   'common.ebook': 'E-Book',
   'common.audiobook': 'Hörbuch',
@@ -526,16 +525,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Sprache auf {name} gesetzt',
   'library.book.languageAuto': 'Sprache folgt wieder der Datei',
   'library.book.languageFailed': 'Sprache konnte nicht geändert werden.',
-  'library.pair.handoffReady':
-    'Wechsel zwischen Lesen und Hören ist bereit – {pct}% der Sätze wechseln exakt; der Rest ist ungefähr oder nicht verfügbar.',
-  'library.pair.candidate':
-    'Eine mögliche passende Ausgabe wurde gefunden – unter Zuordnung prüfen.',
-  'library.pair.linkedUnaligned':
-    'Zugeordnete Ausgabe verknüpft. Der Wechsel zwischen Text und Audio ist erst nach Abschluss der Synchronisierung möglich.',
-  'library.pair.unalignedNote':
-    'Noch nicht synchronisiert – der Wechsel zwischen den Ausgaben ist erst nach Abschluss der Synchronisierung möglich.',
-  'library.pair.manualLinkNote':
-    'Ein E-Book und ein Hörbuch desselben Werks wählen. Die Synchronisierung läuft nach der Verknüpfung; der Wechsel zwischen den Ausgaben ist erst danach möglich.',
   'library.pair.switchUnaligned':
     'Es liegt auch {kind, select, ebook {das Hörbuch} other {das E-Book}} vor. Die gemeinsame Vermessung ist noch nicht fertig, daher beginnt der Wechsel vorerst von vorn.',
   'library.download.inProgress': 'Downloads laufen',
@@ -664,7 +653,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Mitlesen beenden',
   'reader.readAlong.audiobookFailed': 'Das Hörbuch konnte nicht geladen werden.',
-  'reader.readAlong.playFailed': 'Dieses Audio konnte nicht abgespielt werden.',
   'reader.readAlong.formatFailed':
     'Dieses Audioformat kann von diesem Browser nicht abgespielt werden.',
   'reader.readAlong.hint': 'Mitlesen aktiv – eine Zeile antippen, um die Stimme dorthin zu bewegen',
@@ -882,6 +870,8 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Lesezeichen konnte nicht gelöscht werden.',
   'player.toast.finished': 'Beendet – gut gemacht',
   'player.toast.playbackBlocked': 'Wiedergabe blockiert – erneut auf Wiedergabe tippen',
+  'player.toast.connectionLost':
+    'Die Verbindung wurde unterbrochen. Zum erneuten Versuch auf Wiedergabe tippen.',
   'player.handoff.startingBefore':
     '{n, plural, one {Beginnt # Sekunde vor der Leseposition, damit nichts vorweggenommen wird} other {Beginnt # Sekunden vor der Leseposition, damit nichts vorweggenommen wird}}',
   'player.handoff.fromPosition': 'Fortsetzung ab der Leseposition',
@@ -1131,13 +1121,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} synchronisiert',
   'settings.overview.processing': 'Verarbeitung',
   'settings.overview.running': 'läuft',
-  'settings.overview.idle': 'inaktiv',
   'settings.overview.waiting': '{n} wartend',
   'settings.overview.failed': '{n} fehlgeschlagen',
   'settings.overview.aligningNewMatches': 'Neue Treffer werden synchronisiert',
   'settings.overview.manual': 'Manuell',
   'settings.overview.ready': 'Bereit',
-  'settings.overview.setUp': 'Eingerichtet',
+  'settings.overview.setUp': 'Einrichtung',
   'settings.overview.toAlign': 'zu synchronisieren',
   'settings.overview.needed': 'erforderlich',
   'settings.overview.unavailable': 'Nicht verfügbar',
@@ -1237,10 +1226,6 @@ const messages: Record<string, string> = {
     'Downloads gelten pro Titel und erfolgen gezielt – verwaltbar auf der jeweiligen Buchseite.',
   'settings.jobs.title': 'Hintergrundaktivität',
   'settings.jobs.none': 'Noch keine Hintergrundaufgaben.',
-  'settings.jobs.type':
-    '{type, select, align {Mit dem Text synchronisieren} model-download {Modell-Download} scan {Mediathek-Scan} index-ebook {E-Book indizieren} index-audio {Hörbuch indizieren} pair-scan {Nach Paaren suchen} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Fertig} failed {Fehlgeschlagen} cancelled {Abgebrochen} running {Läuft} other {Wartet}}',
   'settings.account.title': 'Konto',
   'settings.account.signedInAs': 'Angemeldet als',
   'settings.account.role':
@@ -1299,7 +1284,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Konnte nicht widerrufen werden.',
   'settings.keys.namePlaceholder': 'Wofür ist er? z. B. Claude Code',
   'settings.keys.creating': 'Wird erstellt…',
-  'settings.keys.newKey': 'Neuer Schlüssel',
   'settings.keys.connect': 'Agent verbinden',
   'settings.keys.preparing': 'Wird vorbereitet…',
   'settings.keys.manualKey': 'Oder einen Schlüssel von Hand erstellen, für ein Skript',
@@ -1408,8 +1392,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'weniger',
   'stats.when.more': 'mehr',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Werktage',
-  'stats.when.weekends': 'Wochenende',
   'stats.when.split': '{weekdayPct}% des Lesens fällt auf Werktage, {weekendPct}% aufs Wochenende.',
   'stats.best.title': 'Die beste Lesezeit',
   'stats.best.collecting':
@@ -1434,8 +1416,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Lesen',
   'stats.split.listening': 'Hören',
   'stats.split.words': '{n, plural, one {# Wort} other {# Wörter}} gelesen',
-  'stats.split.wordsUnknown':
-    'Wörter werden für Bücher gezählt, deren Länge der Server kennt; das war bei keinem Buch dieser Woche der Fall.',
   'stats.split.pace': 'etwa {n} Wörter pro Minute',
   'stats.split.sitting': 'Eine typische Sitzung dauert {time}; die längste war {longest}.',
   'stats.books.title': 'In Arbeit',
@@ -1456,7 +1436,7 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'Beendete Bücher',
   'stats.alltime.truncated': 'Zeigt die jüngsten Sitzungen; ältere zählen weiterhin in die Summen.',
   'stats.strip.title': 'Meine Woche',
-  'stats.strip.empty': 'Hier erscheint die Lesestatistik.',
+  'stats.strip.sittings': '{n, plural, one {# Sitzung} other {# Sitzungen}}',
   'stats.strip.open': 'Statistik ansehen',
 
   // friends
@@ -1773,7 +1753,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Link auswählen und kopieren',
   'share.sheet.native': 'Teilen…',
   'share.sheet.text': '{name} hat {title} auf ReadPort geteilt',
-  'share.sheet.creating': 'Link wird erstellt…',
   'share.sheet.failed': 'Der Link konnte gerade eben nicht erstellt werden.',
   'share.page.checking': 'Link wird geprüft…',
   'share.page.invalidTitle': 'Dieser Freigabelink ist nicht mehr gültig',

@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Slet',
   'common.remove': 'Fjern',
   'common.retry': 'Prøv igen',
+  'common.loadFailed': 'Kunne ikke indlæse dette lige nu.',
   'common.back': 'Tilbage',
   'common.continue': 'Fortsæt',
   'common.edit': 'Rediger',
   'common.loading': 'Indlæser',
   'common.dismiss': 'Luk',
-  'common.yes': 'Ja',
-  'common.no': 'Nej',
   'common.unknown': 'Ukendt',
   'common.ebook': 'E-bog',
   'common.audiobook': 'Lydbog',
@@ -506,15 +505,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Sprog sat til {name}',
   'library.book.languageAuto': 'Sproget følger filen igen',
   'library.book.languageFailed': 'Kunne ikke ændre sproget.',
-  'library.pair.handoffReady':
-    'Skift mellem læsning og lytning er klar – {pct}% af sætningerne skifter præcist; resten er omtrentligt eller ikke tilgængeligt.',
-  'library.pair.candidate': 'En mulig matchende udgave blev fundet – gennemgå den under Parring.',
-  'library.pair.linkedUnaligned':
-    'Parret udgave linket. Skift mellem tekst og lyd er ikke tilgængeligt, før synkroniseringen er færdig.',
-  'library.pair.unalignedNote':
-    'Ikke synkroniseret endnu – skift mellem udgaver er ikke tilgængeligt, før synkroniseringen er færdig.',
-  'library.pair.manualLinkNote':
-    'Vælg en e-bog og en lydbog af samme værk. Synkroniseringen kører efter sammenkædning; skift mellem udgaver er ikke tilgængeligt, før synkroniseringen er færdig.',
   'library.pair.switchUnaligned':
     'Du ejer også {kind, select, ebook {lydbogen} other {e-bogen}}. Tidsbestemmelsen af de to sammen er ikke færdig endnu, så at flytte mellem dem starter fra begyndelsen for nu.',
   'library.download.inProgress': 'Igangværende downloads',
@@ -635,7 +625,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Stop med at læse med',
   'reader.readAlong.audiobookFailed': 'Lydbogen kunne ikke indlæses.',
-  'reader.readAlong.playFailed': 'Denne lyd kunne ikke afspilles.',
   'reader.readAlong.formatFailed': 'Dette lydformat kunne ikke afspilles af din browser.',
   'reader.readAlong.hint': 'Læser med – tryk på en vilkårlig linje for at flytte stemmen dertil',
   'reader.readAlong.stillLoading': 'Oplæsningen indlæses stadig.',
@@ -847,6 +836,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Kunne ikke slette bogmærket.',
   'player.toast.finished': 'Færdig – flot klaret',
   'player.toast.playbackBlocked': 'Afspilning blokeret – tryk på afspil igen',
+  'player.toast.connectionLost': 'Forbindelsen blev afbrudt. Tryk på afspil for at prøve igen.',
   'player.handoff.startingBefore':
     '{n, plural, one {Starter # sekund før din læseposition, så intet afsløres} other {Starter # sekunder før din læseposition, så intet afsløres}}',
   'player.handoff.fromPosition': 'Fortsætter fra din læseposition',
@@ -1086,13 +1076,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} synkroniseret',
   'settings.overview.processing': 'Behandling',
   'settings.overview.running': 'kører',
-  'settings.overview.idle': 'inaktiv',
   'settings.overview.waiting': '{n} venter',
   'settings.overview.failed': '{n} mislykkedes',
   'settings.overview.aligningNewMatches': 'Synkroniserer nye match',
   'settings.overview.manual': 'Manuelt',
   'settings.overview.ready': 'Klar',
-  'settings.overview.setUp': 'Sat op',
+  'settings.overview.setUp': 'Opsætning',
   'settings.overview.toAlign': 'at synkronisere',
   'settings.overview.needed': 'påkrævet',
   'settings.overview.unavailable': 'Ikke tilgængelig',
@@ -1191,10 +1180,6 @@ const messages: Record<string, string> = {
     'Downloads er per titel og eksplicitte – administrer dem fra hver bogside.',
   'settings.jobs.title': 'Baggrundsaktivitet',
   'settings.jobs.none': 'Ingen baggrundsjob endnu.',
-  'settings.jobs.type':
-    '{type, select, align {Synkroniser med teksten} model-download {Modeldownload} scan {Biblioteksskanning} index-ebook {Indekser e-bog} index-audio {Indekser lydbog} pair-scan {Led efter par} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Færdig} failed {Mislykkedes} cancelled {Annulleret} running {Kører} other {I kø}}',
   'settings.account.title': 'Konto',
   'settings.account.signedInAs': 'Logget ind som',
   'settings.account.role':
@@ -1253,7 +1238,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Kunne ikke tilbagekalde den.',
   'settings.keys.namePlaceholder': 'Hvad er den til? f.eks. Claude Code',
   'settings.keys.creating': 'Opretter…',
-  'settings.keys.newKey': 'Ny nøgle',
   'settings.keys.connect': 'Forbind en agent',
   'settings.keys.preparing': 'Forbereder…',
   'settings.keys.manualKey': 'Eller opret en nøgle i hånden, til et script',
@@ -1358,8 +1342,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'mindre',
   'stats.when.more': 'mere',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Hverdage',
-  'stats.when.weekends': 'Weekender',
   'stats.when.split': '{weekdayPct}% af din læsning ligger på hverdage, {weekendPct}% i weekenden.',
   'stats.best.title': 'Dit bedste tidspunkt at læse på',
   'stats.best.collecting':
@@ -1384,8 +1366,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Læsning',
   'stats.split.listening': 'Lytning',
   'stats.split.words': '{n, plural, one {# ord} other {# ord}} læst',
-  'stats.split.wordsUnknown':
-    'Ord tælles kun for bøger, hvis længde serveren kender; ingen af denne uges bøger var det.',
   'stats.split.pace': 'cirka {n} ord i minuttet',
   'stats.split.sitting': 'En typisk session er {time}; den længste var {longest}.',
   'stats.books.title': 'I gang',
@@ -1406,7 +1386,7 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'Færdiglæste bøger',
   'stats.alltime.truncated': 'Viser de seneste sessioner; de ældre tæller stadig med i totalerne.',
   'stats.strip.title': 'Din uge',
-  'stats.strip.empty': 'Din læsestatistik vises her.',
+  'stats.strip.sittings': '{n, plural, one {# session} other {# sessioner}}',
   'stats.strip.open': 'Se din statistik',
 
   // friends
@@ -1720,7 +1700,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Marker og kopier linket',
   'share.sheet.native': 'Del…',
   'share.sheet.text': '{name} delte {title} med dig på ReadPort',
-  'share.sheet.creating': 'Opretter linket…',
   'share.sheet.failed': 'Kunne ikke oprette et link lige nu.',
   'share.page.checking': 'Tjekker linket…',
   'share.page.invalidTitle': 'Dette delingslink er ikke længere gyldigt',

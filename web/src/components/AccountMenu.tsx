@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from '../state/session';
+import { useSignOut } from '../state/useSignOut';
 import { useT } from '../i18n';
 import { IconChevronDown, IconSignOut, IconUser } from './icons';
 
@@ -25,7 +26,8 @@ function initialOf(name: string): string {
  */
 export function AccountMenu({ onAccount }: { onAccount: () => void }) {
   const t = useT();
-  const { user, via, logout } = useSession();
+  const { user, via } = useSession();
+  const signOut = useSignOut();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -135,7 +137,7 @@ export function AccountMenu({ onAccount }: { onAccount: () => void }) {
               type="button"
               role="menuitem"
               className="acct-menu__item acct-menu__item--out"
-              onClick={() => void logout()}
+              onClick={signOut}
             >
               <IconSignOut size={17} />
               {t('settings.account.signOut')}

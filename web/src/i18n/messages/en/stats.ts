@@ -34,15 +34,13 @@ export const stats = {
   'stats.when.less': 'less',
   'stats.when.more': 'more',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Weekdays',
-  'stats.when.weekends': 'Weekends',
   'stats.when.split': '{weekdayPct}% of your reading is on weekdays, {weekendPct}% at the weekend.',
 
   // Focus: going back for the thread. "Went back" and "held the thread",
   // never "distracted" - re-reading is also how careful readers read.
   'stats.focus.title': 'Holding the thread',
   'stats.focus.lede':
-    'A step back of a page or two is a re-read: the thread slipped and you went back for it. Careful readers do it too - this is about when you do it least.',
+    'A step back of a page or two is a re-read: the thread slipped and you went back for it. Careful readers do it too. This shows when you do it least.',
   'stats.focus.collecting':
     'Still collecting. Once a few more sittings have a step back in them, this page will say when you hold the thread best.',
   'stats.focus.week':
@@ -69,7 +67,7 @@ export const stats = {
     'Sittings there run about {minutes} minutes, {pct}% longer than your average.',
   'stats.best.sittingUsual': 'Sittings there run about {minutes} minutes, about your average.',
   'stats.best.sittingShorter':
-    'Sittings there run about {minutes} minutes, a little shorter than your average - but there are more of them.',
+    'Sittings there run about {minutes} minutes, a little shorter than your average, but there are more of them.',
   'stats.best.paceFaster': 'You also get through a book {pct}% faster in that window.',
   'stats.best.paceUsual': 'Your pace there is about your usual.',
   'stats.best.paceSlower':
@@ -84,8 +82,6 @@ export const stats = {
   'stats.split.reading': 'Reading',
   'stats.split.listening': 'Listening',
   'stats.split.words': '{n, plural, one {# word} other {# words}} read',
-  'stats.split.wordsUnknown':
-    "Words are counted for books whose length the server knows; none of this week's were.",
   'stats.split.pace': 'about {n} words a minute',
   'stats.split.sitting': 'A typical sitting is {time}; the longest was {longest}.',
 
@@ -115,6 +111,6 @@ export const stats = {
 
   // The strip on the library home
   'stats.strip.title': 'Your week',
-  'stats.strip.empty': 'Your reading stats will appear here.',
+  'stats.strip.sittings': '{n, plural, one {# sitting} other {# sittings}}',
   'stats.strip.open': 'See your stats',
 } as const;

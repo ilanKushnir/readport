@@ -11,13 +11,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Sil',
   'common.remove': 'Kaldır',
   'common.retry': 'Yeniden dene',
+  'common.loadFailed': 'Şu anda yüklenemedi.',
   'common.back': 'Geri',
   'common.continue': 'Devam',
   'common.edit': 'Düzenle',
   'common.loading': 'Yükleniyor',
   'common.dismiss': 'Kapat',
-  'common.yes': 'Evet',
-  'common.no': 'Hayır',
   'common.unknown': 'Bilinmiyor',
   'common.ebook': 'E-kitap',
   'common.audiobook': 'Sesli kitap',
@@ -508,15 +507,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Dil {name} olarak ayarlandı',
   'library.book.languageAuto': 'Dil yeniden dosyayı izliyor',
   'library.book.languageFailed': 'Dil değiştirilemedi.',
-  'library.pair.handoffReady':
-    'Okuma/dinleme geçişi hazır - cümlelerin {pct}%’i tam olarak geçiş yapıyor; geri kalanı yaklaşık veya kullanılamıyor.',
-  'library.pair.candidate': 'Eşleşen olası bir baskı bulundu - Eşleştirme’de inceleyin.',
-  'library.pair.linkedUnaligned':
-    'Eşleştirilmiş baskı bağlandı. Hizalama tamamlanana kadar metin ve ses arasında geçiş yapılamaz.',
-  'library.pair.unalignedNote':
-    'Henüz hizalanmadı - hizalama tamamlanana kadar baskılar arasında geçiş yapılamaz.',
-  'library.pair.manualLinkNote':
-    'Aynı esere ait bir e-kitap ve bir sesli kitap seçin. Hizalama, bağlantı kurulduktan sonra çalışır; hizalama tamamlanana kadar baskılar arasında geçiş yapılamaz.',
   'library.pair.switchUnaligned':
     '{kind, select, ebook {sesli kitabı} other {e-kitabı}} da sizde. İkisini birlikte zamanlama henüz bitmedi, bu yüzden aralarında geçiş yapmak şimdilik baştan başlayacak.',
   'library.download.inProgress': 'İndirmeler sürüyor',
@@ -639,7 +629,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Birlikte okumayı durdur',
   'reader.readAlong.audiobookFailed': 'Sesli kitap yüklenemedi.',
-  'reader.readAlong.playFailed': 'Bu ses çalınamadı.',
   'reader.readAlong.formatFailed': 'Bu ses biçimi tarayıcınızda çalınamadı.',
   'reader.readAlong.hint':
     'Birlikte okunuyor - sesi oraya taşımak için herhangi bir satıra dokunun',
@@ -852,6 +841,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Yer imi silinemedi.',
   'player.toast.finished': 'Bitti - aferin',
   'player.toast.playbackBlocked': 'Oynatma engellendi - tekrar Çal’a dokunun',
+  'player.toast.connectionLost': 'Bağlantı koptu. Yeniden denemek için Çal’a dokunun.',
   'player.handoff.startingBefore':
     '{n, plural, one {Hiçbir şeyin ifşa olmaması için okuma konumunuzdan # saniye önce başlıyor} other {Hiçbir şeyin ifşa olmaması için okuma konumunuzdan # saniye önce başlıyor}}',
   'player.handoff.fromPosition': 'Okuma konumunuzdan devam ediliyor',
@@ -1097,13 +1087,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} hizalandı',
   'settings.overview.processing': 'İşleniyor',
   'settings.overview.running': 'çalışıyor',
-  'settings.overview.idle': 'boşta',
   'settings.overview.waiting': '{n} bekliyor',
   'settings.overview.failed': '{n} başarısız',
   'settings.overview.aligningNewMatches': 'Yeni eşleşmeler hizalanıyor',
   'settings.overview.manual': 'Elle',
   'settings.overview.ready': 'Hazır',
-  'settings.overview.setUp': 'Kuruldu',
+  'settings.overview.setUp': 'Kurulum',
   'settings.overview.toAlign': 'hizalanacak',
   'settings.overview.needed': 'gerekli',
   'settings.overview.unavailable': 'Kullanılamıyor',
@@ -1203,10 +1192,6 @@ const messages: Record<string, string> = {
     'İndirmeler başlık başınadır ve açıktır - her kitap sayfasından yönetin.',
   'settings.jobs.title': 'Arka plan etkinliği',
   'settings.jobs.none': 'Henüz arka plan görevi yok.',
-  'settings.jobs.type':
-    '{type, select, align {Metinle hizala} model-download {Model indirme} scan {Kitaplık taraması} index-ebook {E-kitabı dizinle} index-audio {Sesli kitabı dizinle} pair-scan {Eş ara} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Bitti} failed {Başarısız} cancelled {İptal edildi} running {Çalışıyor} other {Sırada}}',
   'settings.account.title': 'Hesap',
   'settings.account.signedInAs': 'Şu olarak oturum açtınız:',
   'settings.account.role':
@@ -1265,7 +1250,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'İptal edilemedi.',
   'settings.keys.namePlaceholder': 'Ne için? örn. Claude Code',
   'settings.keys.creating': 'Oluşturuluyor…',
-  'settings.keys.newKey': 'Yeni anahtar',
   'settings.keys.connect': 'Bir ajan bağla',
   'settings.keys.preparing': 'Hazırlanıyor…',
   'settings.keys.manualKey': 'Ya da bir betik için elle anahtar oluştur',
@@ -1372,8 +1356,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'az',
   'stats.when.more': 'çok',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Hafta içi',
-  'stats.when.weekends': 'Hafta sonu',
   'stats.when.split':
     'Okumalarınızın yüzde {weekdayPct} kadarı hafta içi, yüzde {weekendPct} kadarı hafta sonu.',
   'stats.best.title': 'Okumak için en iyi zamanınız',
@@ -1399,8 +1381,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Okuma',
   'stats.split.listening': 'Dinleme',
   'stats.split.words': '{n, plural, one {# kelime okundu} other {# kelime okundu}}',
-  'stats.split.wordsUnknown':
-    'Kelimeler, uzunluğunu sunucunun bildiği kitaplar için sayılır; bu haftakilerden hiçbiri böyle değildi.',
   'stats.split.pace': 'dakikada yaklaşık {n} kelime',
   'stats.split.sitting': 'Tipik bir oturum {time} sürer; en uzunu {longest} sürdü.',
   'stats.books.title': 'Devam edenler',
@@ -1422,7 +1402,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'En son oturumlar gösteriliyor; daha eskiler toplamlara dahil olmaya devam ediyor.',
   'stats.strip.title': 'Haftanız',
-  'stats.strip.empty': 'Okuma istatistikleriniz burada görünecek.',
+  'stats.strip.sittings': '{n, plural, one {# oturum} other {# oturum}}',
   'stats.strip.open': 'İstatistiklerinizi gör',
 
   // friends
@@ -1737,7 +1717,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Bağlantıyı seçip kopyalayın',
   'share.sheet.native': 'Paylaş…',
   'share.sheet.text': "{name}, {title} kitabını ReadPort'ta sizinle paylaştı",
-  'share.sheet.creating': 'Bağlantı oluşturuluyor…',
   'share.sheet.failed': 'Şu anda bir bağlantı oluşturulamadı.',
   'share.page.checking': 'Bağlantı kontrol ediliyor…',
   'share.page.invalidTitle': 'Bu paylaşım bağlantısı artık geçerli değil',

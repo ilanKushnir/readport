@@ -1,4 +1,5 @@
 import { type MessageKey } from '../i18n/messages/en';
+import { timeoutSignal } from './timeout';
 
 /**
  * Honest per-browser audio format support. FLAC/OGG/Opus are detected by the
@@ -56,6 +57,28 @@ export function audioFormatSupport(format: string, probe?: (mime: string) => str
     reason: 'library.book.audioUnsupported',
     format: fmt.toUpperCase(),
   };
+}
+
+/**
+ * Why an audio element gave up: the file, or the way to it.
+ *
+ * Its own error does not tell them apart - a server that cannot be reached
+ * comes back as a source it cannot play - so the file is asked for one byte.
+ */
+export async function audioFailure(
+  code: number | undefined,
+  src: string,
+): Promise<'format' | 'connection'> {
+  if (code === 2) return 'connection'; // MEDIA_ERR_NETWORK
+  try {
+    const res = await fetch(src, {
+      headers: { range: 'bytes=0-0' },
+      signal: timeoutSignal(10_000),
+    });
+    return res.ok ? 'format' : 'connection';
+  } catch {
+    return 'connection';
+  }
 }
 
 /** Support across a book's tracks: unsupported if ANY track format is unplayable. */

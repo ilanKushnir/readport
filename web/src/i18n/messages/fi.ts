@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Poista',
   'common.remove': 'Poista',
   'common.retry': 'Yritä uudelleen',
+  'common.loadFailed': 'Lataaminen ei onnistunut juuri nyt.',
   'common.back': 'Takaisin',
   'common.continue': 'Jatka',
   'common.edit': 'Muokkaa',
   'common.loading': 'Ladataan',
   'common.dismiss': 'Hylkää',
-  'common.yes': 'Kyllä',
-  'common.no': 'Ei',
   'common.unknown': 'Tuntematon',
   'common.ebook': 'E-kirja',
   'common.audiobook': 'Äänikirja',
@@ -505,15 +504,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Kieleksi asetettu {name}',
   'library.book.languageAuto': 'Kieli seuraa taas tiedostoa',
   'library.book.languageFailed': 'Kieltä ei voitu vaihtaa.',
-  'library.pair.handoffReady':
-    'Luku/kuuntelu-vaihto on valmis - {pct} % lauseista vaihtuu tarkasti; loput ovat likimääräisiä tai eivät saatavilla.',
-  'library.pair.candidate': 'Mahdollinen vastaava painos löytyi - tarkista se Pariliitos-sivulla.',
-  'library.pair.linkedUnaligned':
-    'Pariksi liitetty painos on yhdistetty. Tekstin ja äänen välillä vaihtaminen ei ole mahdollista ennen kuin synkronointi on valmis.',
-  'library.pair.unalignedNote':
-    'Ei vielä synkronoitu - painosten välillä vaihtaminen ei ole mahdollista ennen kuin synkronointi on valmis.',
-  'library.pair.manualLinkNote':
-    'Valitse saman teoksen e-kirja ja äänikirja. Synkronointi käynnistyy yhdistämisen jälkeen; painosten välillä vaihtaminen ei ole mahdollista ennen kuin synkronointi on valmis.',
   'library.pair.switchUnaligned':
     'Omistat myös {kind, select, ebook {äänikirjan} other {e-kirjan}}. Näiden kahden yhteinen ajoitus ei ole vielä valmis, joten niiden välillä siirtyminen alkaa toistaiseksi alusta.',
   'library.download.inProgress': 'Lataukset käynnissä',
@@ -638,7 +628,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Lopeta mukana lukeminen',
   'reader.readAlong.audiobookFailed': 'Äänikirjaa ei voitu ladata.',
-  'reader.readAlong.playFailed': 'Tätä ääntä ei voitu toistaa.',
   'reader.readAlong.formatFailed': 'Tätä äänimuotoa ei voitu toistaa selaimessasi.',
   'reader.readAlong.hint': 'Luetaan mukana - napauta mitä tahansa riviä siirtääksesi äänen sinne',
   'reader.readAlong.stillLoading': 'Ääniluku latautuu vielä.',
@@ -852,6 +841,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Kirjanmerkkiä ei voitu poistaa.',
   'player.toast.finished': 'Valmis - hienosti tehty',
   'player.toast.playbackBlocked': 'Toisto estetty - paina toista uudelleen',
+  'player.toast.connectionLost': 'Yhteys katkesi. Yritä uudelleen painamalla toista.',
   'player.handoff.startingBefore':
     '{n, plural, one {Aloitetaan # sekunti ennen lukukohtaasi, jotta mitään ei paljasteta} other {Aloitetaan # sekuntia ennen lukukohtaasi, jotta mitään ei paljasteta}}',
   'player.handoff.fromPosition': 'Jatketaan lukukohtastasi',
@@ -1093,13 +1083,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} synkronoitu',
   'settings.overview.processing': 'Käsittely',
   'settings.overview.running': 'käynnissä',
-  'settings.overview.idle': 'jouten',
   'settings.overview.waiting': '{n} odottaa',
   'settings.overview.failed': '{n} epäonnistui',
   'settings.overview.aligningNewMatches': 'Synkronoidaan uusia osumia',
   'settings.overview.manual': 'Manuaalinen',
   'settings.overview.ready': 'Valmis',
-  'settings.overview.setUp': 'Käyttöönotettu',
+  'settings.overview.setUp': 'Käyttöönotto',
   'settings.overview.toAlign': 'synkronoitavana',
   'settings.overview.needed': 'tarvitaan',
   'settings.overview.unavailable': 'Ei käytettävissä',
@@ -1199,10 +1188,6 @@ const messages: Record<string, string> = {
     'Lataukset ovat nimekekohtaisia ja eksplisiittisiä - hallinnoi niitä jokaisen kirjan sivulta.',
   'settings.jobs.title': 'Taustatoiminta',
   'settings.jobs.none': 'Ei taustatöitä vielä.',
-  'settings.jobs.type':
-    '{type, select, align {Synkronoi tekstiin} model-download {Mallin lataus} scan {Kirjaston skannaus} index-ebook {Indeksoi e-kirja} index-audio {Indeksoi äänikirja} pair-scan {Etsi pareja} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Valmis} failed {Epäonnistui} cancelled {Peruutettu} running {Käynnissä} other {Jonossa}}',
   'settings.account.title': 'Tili',
   'settings.account.signedInAs': 'Kirjautunut sisään käyttäjänä',
   'settings.account.role':
@@ -1262,7 +1247,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Sitä ei voitu peruuttaa.',
   'settings.keys.namePlaceholder': 'Mihin se on? Esim. Claude Code',
   'settings.keys.creating': 'Luodaan…',
-  'settings.keys.newKey': 'Uusi avain',
   'settings.keys.connect': 'Yhdistä agentti',
   'settings.keys.preparing': 'Valmistellaan…',
   'settings.keys.manualKey': 'Tai luo avain käsin, skriptiä varten',
@@ -1368,8 +1352,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'vähemmän',
   'stats.when.more': 'enemmän',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Arkipäivät',
-  'stats.when.weekends': 'Viikonloput',
   'stats.when.split':
     '{weekdayPct} % lukemisestasi ajoittuu arkipäiville, {weekendPct} % viikonloppuun.',
   'stats.best.title': 'Paras lukuaikasi',
@@ -1395,8 +1377,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Lukeminen',
   'stats.split.listening': 'Kuunteleminen',
   'stats.split.words': '{n, plural, one {# sana} other {# sanaa}} luettu',
-  'stats.split.wordsUnknown':
-    'Sanoja lasketaan kirjoille, joiden pituuden palvelin tietää; tällä viikolla yksikään ei ollut sellainen.',
   'stats.split.pace': 'noin {n} sanaa minuutissa',
   'stats.split.sitting': 'Tyypillinen lukukerta on {time}; pisin oli {longest}.',
   'stats.books.title': 'Kesken',
@@ -1418,7 +1398,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Näytössä ovat viimeisimmät lukukerrat; vanhemmatkin lasketaan yhteismääriin.',
   'stats.strip.title': 'Viikkosi',
-  'stats.strip.empty': 'Lukutilastosi näkyvät täällä.',
+  'stats.strip.sittings': '{n, plural, one {# lukukerta} other {# lukukertaa}}',
   'stats.strip.open': 'Katso tilastosi',
 
   // friends
@@ -1733,7 +1713,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Valitse ja kopioi linkki',
   'share.sheet.native': 'Jaa…',
   'share.sheet.text': '{name} jakoi kirjan {title} kanssasi ReadPortissa',
-  'share.sheet.creating': 'Luodaan linkkiä…',
   'share.sheet.failed': 'Linkkiä ei voitu luoda juuri nyt.',
   'share.page.checking': 'Tarkistetaan linkkiä…',
   'share.page.invalidTitle': 'Tämä jakolinkki ei ole enää voimassa',

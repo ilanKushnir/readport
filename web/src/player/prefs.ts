@@ -98,10 +98,12 @@ export function setBookSpeed(bookId: string, rate: number): PlaybackPrefs {
 
 /** Reconcile with the server; newer write wins, as with reader appearance. */
 export async function syncPlayback(): Promise<PlaybackPrefs> {
-  const local = loadPlayback();
   try {
     const res = await api<{ playback: PlaybackPrefs | null }>('/api/prefs/playback');
     const remote = res.playback;
+    // Read after the answer, not before: something picked while it was on its
+    // way is the newer of the two.
+    const local = loadPlayback();
     if (!remote) {
       if (Date.parse(local.updatedAt) > 0) {
         void api('/api/prefs/playback', { method: 'PUT', body: local }).catch(() => {});
@@ -119,6 +121,6 @@ export async function syncPlayback(): Promise<PlaybackPrefs> {
     void api('/api/prefs/playback', { method: 'PUT', body: local }).catch(() => {});
     return local;
   } catch {
-    return local;
+    return loadPlayback();
   }
 }

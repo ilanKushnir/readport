@@ -37,14 +37,14 @@ export const player = {
   'player.chapters.title': 'Chapters',
   // Tandem pill: switching to the ebook edition.
   'player.tandem.openEbookTitle': 'Open the ebook at this sentence',
-  'player.tandem.notReadyTitle': 'Alignment not ready - switching unavailable',
+  'player.tandem.notReadyTitle': 'Alignment not ready, so switching is unavailable',
   'player.tandem.readFromHere': 'Read from here',
   'player.tandem.readFromHereHint': 'Switch to the ebook at the same sentence',
   'player.tandem.aligning': 'Ebook edition · aligning…',
   'player.tandem.aligningHint': 'Switching unlocks once the pair is aligned',
   // Playback sheet: speed and skip lengths.
   'player.speed.sheetTitle': 'Playback',
-  'player.speed.current': 'Speed - {rate}×',
+  'player.speed.current': 'Speed: {rate}×',
   'player.speed.note': 'Pitch is preserved at all speeds. Remembered per book.',
   'player.skip.back': 'Skip back',
   'player.skip.backSeconds': 'Skip back seconds',
@@ -65,7 +65,7 @@ export const player = {
   // Bookmarks sheet, and its toasts.
   'player.bookmarks.title': 'Bookmarks',
   'player.bookmarks.empty':
-    'No bookmarks yet. Tap the ribbon icon at the top while listening - tap it again at the same spot to remove the mark.',
+    'No bookmarks yet. Tap the ribbon icon at the top while listening. Tap it again at the same spot to remove the mark.',
   'player.bookmarks.atHere': '{time} · here',
   'player.bookmarks.untitled': 'Bookmark',
   'player.bookmarks.delete': 'Delete bookmark',
@@ -74,8 +74,9 @@ export const player = {
   'player.bookmarks.couldNotSave': 'Could not save the bookmark.',
   'player.bookmarks.couldNotDelete': 'Could not delete the bookmark.',
   // Toasts while listening.
-  'player.toast.finished': 'Finished - nicely done',
-  'player.toast.playbackBlocked': 'Playback blocked - tap play again',
+  'player.toast.finished': 'Finished. Nicely done',
+  'player.toast.playbackBlocked': 'Playback blocked. Tap play again',
+  'player.toast.connectionLost': 'The connection was lost. Press play to try again.',
   // Arriving from the ebook, and leaving for it.
   'player.handoff.startingBefore':
     '{n, plural, one {Starting # second before your reading position, so nothing is spoiled} other {Starting # seconds before your reading position, so nothing is spoiled}}',
@@ -84,5 +85,5 @@ export const player = {
   'player.handoff.notStoredOffline': 'This spot was not stored for offline switching.',
   'player.handoff.noAlignedText': 'No aligned text position here.',
   'player.handoff.noAlignedNearest': '{reason} Nearest aligned passage: {pct} through the book.',
-  'player.handoff.switchFailed': 'Switching failed - server unreachable?',
+  'player.handoff.switchFailed': 'Switching failed. Is the server reachable?',
 } as const;

@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Slett',
   'common.remove': 'Fjern',
   'common.retry': 'Prøv igjen',
+  'common.loadFailed': 'Kunne ikke laste inn dette akkurat nå.',
   'common.back': 'Tilbake',
   'common.continue': 'Fortsett',
   'common.edit': 'Rediger',
   'common.loading': 'Laster inn',
   'common.dismiss': 'Avvis',
-  'common.yes': 'Ja',
-  'common.no': 'Nei',
   'common.unknown': 'Ukjent',
   'common.ebook': 'E-bok',
   'common.audiobook': 'Lydbok',
@@ -503,15 +502,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Språk satt til {name}',
   'library.book.languageAuto': 'Språket følger filen igjen',
   'library.book.languageFailed': 'Kunne ikke endre språket.',
-  'library.pair.handoffReady':
-    'Lese/lytte-bytte er klart - {pct} % av setningene bytter nøyaktig; resten er omtrentlig eller utilgjengelig.',
-  'library.pair.candidate': 'En mulig matchende utgave ble funnet - gjennomgå den i Paring.',
-  'library.pair.linkedUnaligned':
-    'Paret utgave koblet til. Bytte mellom tekst og lyd er utilgjengelig til synkroniseringen er fullført.',
-  'library.pair.unalignedNote':
-    'Ikke synkronisert ennå - bytte mellom utgaver er utilgjengelig til synkroniseringen er fullført.',
-  'library.pair.manualLinkNote':
-    'Velg en e-bok og en lydbok av samme verk. Synkronisering kjører etter sammenkobling; bytte mellom utgaver er utilgjengelig til synkroniseringen er fullført.',
   'library.pair.switchUnaligned':
     'Du eier {kind, select, ebook {lydboken} other {e-boken}} også. Tidfestingen av de to sammen er ikke fullført, så det å bytte mellom dem starter fra begynnelsen inntil videre.',
   'library.download.inProgress': 'Nedlastinger pågår',
@@ -634,7 +624,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Stopp å lese med',
   'reader.readAlong.audiobookFailed': 'Lydboken kunne ikke lastes inn.',
-  'reader.readAlong.playFailed': 'Denne lyden kunne ikke spilles av.',
   'reader.readAlong.formatFailed': 'Dette lydformatet kunne ikke spilles av i nettleseren din.',
   'reader.readAlong.hint':
     'Leser med - trykk på en hvilken som helst linje for å flytte stemmen dit',
@@ -847,6 +836,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Kunne ikke slette bokmerket.',
   'player.toast.finished': 'Fullført - godt gjort',
   'player.toast.playbackBlocked': 'Avspilling blokkert - trykk play igjen',
+  'player.toast.connectionLost': 'Forbindelsen ble brutt. Trykk play for å prøve igjen.',
   'player.handoff.startingBefore':
     '{n, plural, one {Starter # sekund før leseposisjonen din, så ingenting avsløres} other {Starter # sekunder før leseposisjonen din, så ingenting avsløres}}',
   'player.handoff.fromPosition': 'Fortsetter fra leseposisjonen din',
@@ -1088,13 +1078,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} synkronisert',
   'settings.overview.processing': 'Behandling',
   'settings.overview.running': 'pågår',
-  'settings.overview.idle': 'inaktiv',
   'settings.overview.waiting': '{n} venter',
   'settings.overview.failed': '{n} mislyktes',
   'settings.overview.aligningNewMatches': 'Synkroniserer nye treff',
   'settings.overview.manual': 'Manuell',
   'settings.overview.ready': 'Klar',
-  'settings.overview.setUp': 'Satt opp',
+  'settings.overview.setUp': 'Oppsett',
   'settings.overview.toAlign': 'å synkronisere',
   'settings.overview.needed': 'nødvendig',
   'settings.overview.unavailable': 'Utilgjengelig',
@@ -1192,10 +1181,6 @@ const messages: Record<string, string> = {
     'Nedlastinger er per tittel og eksplisitte - administrer dem fra hver bokside.',
   'settings.jobs.title': 'Bakgrunnsaktivitet',
   'settings.jobs.none': 'Ingen bakgrunnsjobber ennå.',
-  'settings.jobs.type':
-    '{type, select, align {Synkroniser mot teksten} model-download {Modellnedlasting} scan {Biblioteksskanning} index-ebook {Indekser e-bok} index-audio {Indekser lydbok} pair-scan {Se etter par} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Ferdig} failed {Mislyktes} cancelled {Avbrutt} running {Pågår} other {I kø}}',
   'settings.account.title': 'Konto',
   'settings.account.signedInAs': 'Logget inn som',
   'settings.account.role':
@@ -1254,7 +1239,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Kunne ikke trekke den tilbake.',
   'settings.keys.namePlaceholder': 'Hva er den til? F.eks. Claude Code',
   'settings.keys.creating': 'Oppretter…',
-  'settings.keys.newKey': 'Ny nøkkel',
   'settings.keys.connect': 'Koble til en agent',
   'settings.keys.preparing': 'Forbereder…',
   'settings.keys.manualKey': 'Eller lag en nøkkel for hånd, til et skript',
@@ -1359,8 +1343,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'mindre',
   'stats.when.more': 'mer',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Hverdager',
-  'stats.when.weekends': 'Helger',
   'stats.when.split': '{weekdayPct}% av lesingen din er på hverdager, {weekendPct}% i helgen.',
   'stats.best.title': 'Ditt beste tidspunkt å lese på',
   'stats.best.collecting':
@@ -1384,8 +1366,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Lesing',
   'stats.split.listening': 'Lytting',
   'stats.split.words': '{n, plural, one {# ord} other {# ord}} lest',
-  'stats.split.wordsUnknown':
-    'Ord telles bare for bøker der serveren kjenner lengden; ingen av denne ukens bøker var det.',
   'stats.split.pace': 'omtrent {n} ord i minuttet',
   'stats.split.sitting': 'En typisk økt er {time}; den lengste var {longest}.',
   'stats.books.title': 'I gang',
@@ -1406,7 +1386,7 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'Fullførte bøker',
   'stats.alltime.truncated': 'Viser de siste øktene; de eldre teller fortsatt med i totalene.',
   'stats.strip.title': 'Din uke',
-  'stats.strip.empty': 'Lesestatistikken din vises her.',
+  'stats.strip.sittings': '{n, plural, one {# økt} other {# økter}}',
   'stats.strip.open': 'Se statistikken din',
 
   // friends
@@ -1718,7 +1698,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Merk og kopier lenken',
   'share.sheet.native': 'Del…',
   'share.sheet.text': '{name} delte {title} med deg på ReadPort',
-  'share.sheet.creating': 'Oppretter lenken…',
   'share.sheet.failed': 'Kunne ikke opprette lenken akkurat nå.',
   'share.page.checking': 'Sjekker lenken…',
   'share.page.invalidTitle': 'Denne delingslenken er ikke lenger gyldig',

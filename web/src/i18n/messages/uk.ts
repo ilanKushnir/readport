@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Видалити',
   'common.remove': 'Прибрати',
   'common.retry': 'Спробувати ще раз',
+  'common.loadFailed': 'Зараз не вдалося це завантажити.',
   'common.back': 'Назад',
   'common.continue': 'Продовжити',
   'common.edit': 'Змінити',
   'common.loading': 'Завантаження',
   'common.dismiss': 'Приховати',
-  'common.yes': 'Так',
-  'common.no': 'Ні',
   'common.unknown': 'Невідомо',
   'common.ebook': 'Електронна книга',
   'common.audiobook': 'Аудіокнига',
@@ -509,15 +508,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Мову встановлено: {name}',
   'library.book.languageAuto': 'Мова знову визначається за файлом',
   'library.book.languageFailed': 'Не вдалося змінити мову.',
-  'library.pair.handoffReady':
-    'Перемикання між читанням і прослуховуванням готове — {pct}% речень збігаються точно; решта приблизно або недоступно.',
-  'library.pair.candidate': 'Знайдено можливе парне видання — перевірте його на сторінці «Пари».',
-  'library.pair.linkedUnaligned':
-    'Парне видання пов’язано. Перемикання між текстом і аудіо недоступне, поки не завершиться вирівнювання.',
-  'library.pair.unalignedNote':
-    'Ще не вирівняно — перемикання між виданнями недоступне, поки не завершиться вирівнювання.',
-  'library.pair.manualLinkNote':
-    'Виберіть електронну та аудіокнигу одного твору. Вирівнювання запускається після зв’язування; перемикання між виданнями недоступне, поки воно не завершиться.',
   'library.pair.switchUnaligned':
     'У вас є і {kind, select, ebook {аудіокнига} other {електронна книга}}. Синхронізація їх між собою ще не завершена, тому поки перемикання починатиметься з початку.',
   'library.download.inProgress': 'Завантаження в процесі',
@@ -643,7 +633,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Зупинити читання з голосом',
   'reader.readAlong.audiobookFailed': 'Не вдалося завантажити аудіокнигу.',
-  'reader.readAlong.playFailed': 'Це аудіо не вдалося відтворити.',
   'reader.readAlong.formatFailed': 'Ваш браузер не може відтворити цей формат аудіо.',
   'reader.readAlong.hint':
     'Читання з голосом — натисніть на будь-який рядок, щоб перемістити туди голос',
@@ -864,6 +853,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Не вдалося видалити закладку.',
   'player.toast.finished': 'Прослухано — чудово.',
   'player.toast.playbackBlocked': 'Відтворення заблоковано — натисніть play ще раз',
+  'player.toast.connectionLost': 'З’єднання перервалося. Натисніть play, щоб спробувати ще раз.',
   'player.handoff.startingBefore':
     '{n, plural, one {Починаємо на # секунду раніше місця, де ви зупинилися в читанні, щоб нічого не зіпсувати} few {Починаємо на # секунди раніше місця, де ви зупинилися в читанні, щоб нічого не зіпсувати} many {Починаємо на # секунд раніше місця, де ви зупинилися в читанні, щоб нічого не зіпсувати} other {Починаємо на # секунди раніше місця, де ви зупинилися в читанні, щоб нічого не зіпсувати}}',
   'player.handoff.fromPosition': 'Продовжуємо з місця, де ви зупинилися в читанні',
@@ -1110,15 +1100,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} вирівняно',
   'settings.overview.processing': 'Обробка',
   'settings.overview.running': 'виконується',
-  'settings.overview.idle': 'простій',
   'settings.overview.waiting': '{n} очікують',
   'settings.overview.failed': '{n} з помилкою',
   'settings.overview.aligningNewMatches': 'Вирівнювання нових збігів',
   'settings.overview.manual': 'Вручну',
   'settings.overview.ready': 'Готово',
-  'settings.overview.setUp': 'Налаштовано',
+  'settings.overview.setUp': 'Налаштування',
   'settings.overview.toAlign': 'на вирівнювання',
-  'settings.overview.needed': 'потрібна',
+  'settings.overview.needed': 'потрібне',
   'settings.overview.unavailable': 'Недоступно',
   'settings.overview.modelInstalled': 'Модель встановлена',
   'settings.overview.modelNotInstalled': 'Модель ще не встановлена',
@@ -1216,10 +1205,6 @@ const messages: Record<string, string> = {
     'Завантаження виконуються по кожній книзі окремо й явно — керуйте ними зі сторінки книги.',
   'settings.jobs.title': 'Фонова активність',
   'settings.jobs.none': 'Фонових завдань поки немає.',
-  'settings.jobs.type':
-    '{type, select, align {Вирівнювання за текстом} model-download {Завантаження моделі} scan {Сканування бібліотеки} index-ebook {Індексація електронної книги} index-audio {Індексація аудіокниги} pair-scan {Пошук пар} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Завершено} failed {Помилка} cancelled {Скасовано} running {Виконується} other {В черзі}}',
   'settings.account.title': 'Акаунт',
   'settings.account.signedInAs': 'Вхід виконано як',
   'settings.account.role':
@@ -1279,7 +1264,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Не вдалося його відкликати.',
   'settings.keys.namePlaceholder': 'Для чого він? Наприклад, Claude Code',
   'settings.keys.creating': 'Створення…',
-  'settings.keys.newKey': 'Новий ключ',
   'settings.keys.connect': 'Під’єднати агента',
   'settings.keys.preparing': 'Підготовка…',
   'settings.keys.manualKey': 'Або створіть ключ вручну, для скрипта',
@@ -1427,8 +1411,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'менше',
   'stats.when.more': 'більше',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Будні',
-  'stats.when.weekends': 'Вихідні',
   'stats.when.split': '{weekdayPct}% вашого читання припадає на будні, {weekendPct}% — на вихідні.',
   'stats.best.title': 'Ваш найкращий час для читання',
   'stats.best.collecting':
@@ -1454,8 +1436,6 @@ const messages: Record<string, string> = {
   'stats.split.listening': 'Прослуховування',
   'stats.split.words':
     'Прочитано {n, plural, one {# слово} few {# слова} many {# слів} other {# слова}}',
-  'stats.split.wordsUnknown':
-    'Слова рахуються для книжок, чию довжину знає сервер; серед цьоготижневих таких не було.',
   'stats.split.pace': 'близько {n} слів на хвилину',
   'stats.split.sitting': 'Типове заняття триває {time}; найдовше було {longest}.',
   'stats.books.title': 'У процесі',
@@ -1476,7 +1456,8 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'Прочитані книги',
   'stats.alltime.truncated': 'Показані найновіші заняття; старіші й далі враховуються в підсумках.',
   'stats.strip.title': 'Ваш тиждень',
-  'stats.strip.empty': 'Тут з’явиться ваша статистика читання.',
+  'stats.strip.sittings':
+    '{n, plural, one {# заняття} few {# заняття} many {# занять} other {# заняття}}',
   'stats.strip.open': 'Переглянути статистику',
 
   // friends
@@ -1758,7 +1739,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Виділіть і скопіюйте посилання',
   'share.sheet.native': 'Поділитися…',
   'share.sheet.text': '{name} ділиться з вами {title} на ReadPort',
-  'share.sheet.creating': 'Створення посилання…',
   'share.sheet.failed': 'Не вдалося створити посилання щойно.',
   'share.page.checking': 'Перевіряємо посилання…',
   'share.page.invalidTitle': 'Це посилання більше не дійсне',

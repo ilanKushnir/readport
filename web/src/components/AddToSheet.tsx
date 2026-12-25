@@ -61,6 +61,8 @@ export function AddToSheet({
     onChanged?.();
   }, [load, refresh, onChanged]);
 
+  const failed = (err: unknown) => toast.show(failureMessage(err, t('shell.addTo.saveFailed'), t));
+
   const toggleShelf = async (id: string, shelfName: string) => {
     if (!member || busy) return;
     const on = member.shelfIds.includes(id);
@@ -72,14 +74,17 @@ export function AddToSheet({
         toast.show(t('shell.addTo.takenOff', { shelf: shelfName }), {
           label: t('shell.addTo.undo'),
           onClick: () => {
-            void api(`/api/shelves/${id}/books/${bookId}`, { method: 'PUT' }).then(after);
+            void api(`/api/shelves/${id}/books/${bookId}`, { method: 'PUT' }).then(after, failed);
           },
         });
       } else {
         toast.show(t('shell.addTo.addedTo', { shelf: shelfName }), {
           label: t('shell.addTo.undo'),
           onClick: () => {
-            void api(`/api/shelves/${id}/books/${bookId}`, { method: 'DELETE' }).then(after);
+            void api(`/api/shelves/${id}/books/${bookId}`, { method: 'DELETE' }).then(
+              after,
+              failed,
+            );
           },
         });
       }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type TrackInfo } from '@readport/shared';
+import { type BookSummary, type TrackInfo } from '@readport/shared';
 import { api } from '../api/client';
 import { useT } from '../i18n';
 import { type MessageKey } from '../i18n/messages/en';
-import { type SentenceIndexEntry } from '../lib/types';
+import { type BookDetail, type SentenceIndexEntry } from '../lib/types';
 import { recordCheckpoint, resumeLocator } from '../progress/engine';
 import { loadPlayback, setBookSpeed, speedFor } from '../player/prefs';
+import { audioFailure } from '../lib/audioSupport';
+import { coverSrc } from '../lib/cover';
 import { formatDuration } from '../lib/format';
 import {
   IconClose,
@@ -180,6 +182,7 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const [tracks, setTracks] = useState<TrackInfo[]>([]);
+  const [book, setBook] = useState<BookSummary | null>(null);
   const [segments, setSegments] = useState<AlignedSegment[] | null>(null);
   const [trackIdx, setTrackIdx] = useState(0);
   const [bookMs, setBookMs] = useState(0);
@@ -268,12 +271,13 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
     if (!enabled || !audioBookId) return;
     let alive = true;
     void Promise.all([
-      api<{ tracks: TrackInfo[] }>(`/api/books/${audioBookId}`),
+      api<Pick<BookDetail, 'book' | 'tracks'>>(`/api/books/${audioBookId}`),
       resumeLocator(audioBookId),
     ])
       .then(([d]) => {
         if (!alive) return;
         setTracks(d.tracks ?? []);
+        setBook(d.book);
         setError(null);
       })
       .catch(() => {
@@ -452,7 +456,13 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
         return; // the src change will load, then applyPendingSeek runs
       }
       const el = audioRef.current;
-      if (el && el.readyState >= 1) applyPendingSeek();
+      // After a failure the file has to be asked for again; the place waits for it.
+      if (el?.error) {
+        if (play) {
+          setError(null);
+          el.load();
+        }
+      } else applyPendingSeek();
     },
     [tracks, trackIdx, applyPendingSeek],
   );
@@ -512,15 +522,6 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
 
   const leaveRef = useRef(onLeaveChapter);
   leaveRef.current = onLeaveChapter;
-  /**
-   * The direction the last automatic chapter move went.
-   *
-   * Without it the walk ping-pongs: stepping forward into a chapter whose
-   * timings all sit earlier than the playhead reads as 'before', which steps
-   * straight back, which reads as 'after', for as long as the audio plays.
-   * A walk may continue in its own direction across any number of untimed
-   * chapters, but it may not immediately reverse.
-   */
   useEffect(() => {
     if (!enabled || !playing || !following || segments === null) return;
     // A chapter the sync has not got to yet, or the voice run on past what
@@ -593,7 +594,8 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
 
   const onTimeUpdate = () => {
     const el = audioRef.current;
-    if (!el) return;
+    // Until a seek lands, the clock is still that of the place it left.
+    if (!el || pendingSeekRef.current) return;
     const abs = (tracks[trackIdx]?.startMsAbsolute ?? 0) + el.currentTime * 1000;
     setBookMs(abs);
     const now = Date.now();
@@ -614,49 +616,29 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
     }
   };
 
-  useEffect(() => {
-    const el = audioRef.current;
-    if (el) el.playbackRate = speed;
-  }, [speed, trackIdx]);
-
-  /* -------------------------------------------------------- Media Session */
-
-  useEffect(() => {
-    if (!enabled || !('mediaSession' in navigator)) return;
-    const el = audioRef.current;
-    navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
-    const handlers: [MediaSessionAction, () => void][] = [
-      ['play', () => void el?.play().catch(() => {})],
-      ['pause', () => el?.pause()],
-      ['seekbackward', () => seekTo(Math.max(0, bookMs - backSeconds * 1000), playing)],
-      ['seekforward', () => seekTo(bookMs + 30_000, playing)],
-    ];
-    for (const [action, fn] of handlers) {
-      try {
-        navigator.mediaSession.setActionHandler(action, fn);
-      } catch {
-        /* not every action is supported everywhere */
-      }
-    }
-    return () => {
-      for (const [action] of handlers) {
-        try {
-          navigator.mediaSession.setActionHandler(action, null);
-        } catch {
-          /* ignore */
-        }
-      }
-    };
-  }, [enabled, playing, bookMs, seekTo, backSeconds]);
-
   /* ------------------------------------------------------------- controls */
+
+  const play = useCallback(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    setError(null);
+    // After a lost connection the file has to be asked for again. Where it
+    // was is waiting in pendingSeekRef.
+    if (el.error) el.load();
+    el.play().catch((err: unknown) => {
+      // Anything but a refusal - a load cut short by the next one, a file
+      // that fails - is onError's to report.
+      if ((err as Error | null)?.name === 'NotAllowedError')
+        setError('player.toast.playbackBlocked');
+    });
+  }, []);
 
   const toggle = useCallback(() => {
     const el = audioRef.current;
     if (!el) return;
-    if (el.paused) void el.play().catch(() => setError('reader.readAlong.playFailed'));
+    if (el.paused || el.error) play();
     else el.pause();
-  }, []);
+  }, [play]);
 
   const setSpeed = useCallback(
     (rate: number) => {
@@ -695,6 +677,47 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
     },
     [seekTo, nowMs, playing, totalMs],
   );
+
+  /* -------------------------------------------------------- Media Session */
+
+  // Read when a key is pressed, so the lock screen's keys are not taken down
+  // and put up again with every tick of the clock.
+  const lockScreenRef = useRef({ play, back, skipBy });
+  lockScreenRef.current = { play, back, skipBy };
+  useEffect(() => {
+    if (!enabled || !book || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    ms.metadata = new MediaMetadata({
+      title: book.title,
+      artist: book.author ?? 'ReadPort',
+      artwork: book.hasCover
+        ? [{ src: `${location.origin}${coverSrc(book)}`, sizes: '512x512' }]
+        : [],
+    });
+    const handlers: [MediaSessionAction, () => void][] = [
+      ['play', () => lockScreenRef.current.play()],
+      ['pause', () => audioRef.current?.pause()],
+      ['seekbackward', () => lockScreenRef.current.back()],
+      ['seekforward', () => lockScreenRef.current.skipBy(30_000)],
+    ];
+    const set = (action: MediaSessionAction, fn: (() => void) | null) => {
+      try {
+        ms.setActionHandler(action, fn);
+      } catch {
+        /* not every action is supported everywhere */
+      }
+    };
+    for (const [action, fn] of handlers) set(action, fn);
+    return () => {
+      for (const [action] of handlers) set(action, null);
+      ms.metadata = null;
+      ms.playbackState = 'none';
+    };
+  }, [enabled, book]);
+  useEffect(() => {
+    if (enabled && 'mediaSession' in navigator)
+      navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+  }, [enabled, playing]);
 
   const stepSentence = useCallback(
     (dir: 'next' | 'prev') => {
@@ -776,6 +799,38 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
       ? `/api/books/${audioBookId}/track/${trackIdx}`
       : undefined;
 
+  useEffect(() => {
+    const el = audioRef.current;
+    // The default as well: loading a file puts the rate back to it.
+    if (el) el.defaultPlaybackRate = el.playbackRate = speed;
+  }, [speed, src]);
+
+  /** The file that has been loaded a second time after failing. */
+  const retriedRef = useRef<string | null>(null);
+  const onError = async () => {
+    const el = audioRef.current;
+    const error = el?.error;
+    if (!el || !error || !src) return;
+    const at = locateInTracks(tracks, nowMs());
+    const failure = await audioFailure(error.code, src);
+    // Playing again, or on another file, by the time the answer came.
+    if (el.error !== error) return;
+    if (failure === 'format' && retriedRef.current === src) {
+      setError('reader.readAlong.formatFailed');
+      return;
+    }
+    // Kept for when the file is asked for again.
+    pendingSeekRef.current ??= { ...at, play: failure === 'format' && playing };
+    if (failure === 'format') {
+      // A server back from a restart answers now: the file gets a second go.
+      retriedRef.current = src;
+      el.load();
+      return;
+    }
+    setPlaying(false);
+    setError('player.toast.connectionLost');
+  };
+
   const element = src ? (
     <audio
       ref={audioRef}
@@ -786,7 +841,7 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
       onPause={() => setPlaying(false)}
       onTimeUpdate={onTimeUpdate}
       onEnded={onEnded}
-      onError={() => setError('reader.readAlong.formatFailed')}
+      onError={() => void onError()}
     />
   ) : null;
 
@@ -812,10 +867,7 @@ export function useNarration(opts: NarrationOptions): NarrationApi {
     state: lookup.state,
     bookMs,
     speed,
-    currentBookMs: () =>
-      audioRef.current
-        ? (tracks[trackIdx]?.startMsAbsolute ?? 0) + audioRef.current.currentTime * 1000
-        : bookMs,
+    currentBookMs: nowMs,
     chapterAt,
     error,
     backSeconds,

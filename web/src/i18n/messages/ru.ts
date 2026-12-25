@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Удалить',
   'common.remove': 'Убрать',
   'common.retry': 'Повторить',
+  'common.loadFailed': 'Сейчас не удалось это загрузить.',
   'common.back': 'Назад',
   'common.continue': 'Продолжить',
   'common.edit': 'Изменить',
   'common.loading': 'Загрузка',
   'common.dismiss': 'Скрыть',
-  'common.yes': 'Да',
-  'common.no': 'Нет',
   'common.unknown': 'Неизвестно',
   'common.ebook': 'Электронная книга',
   'common.audiobook': 'Аудиокнига',
@@ -507,15 +506,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Язык установлен: {name}',
   'library.book.languageAuto': 'Язык снова определяется по файлу',
   'library.book.languageFailed': 'Не удалось изменить язык.',
-  'library.pair.handoffReady':
-    'Переключение между чтением и прослушиванием готово — {pct}% предложений совпадают точно; остальное приблизительно или недоступно.',
-  'library.pair.candidate': 'Найдено возможное парное издание — проверьте его в разделе «Пары».',
-  'library.pair.linkedUnaligned':
-    'Парное издание связано. Переключение между текстом и аудио недоступно, пока не завершится выравнивание.',
-  'library.pair.unalignedNote':
-    'Ещё не выровнено — переключение между изданиями недоступно, пока не завершится выравнивание.',
-  'library.pair.manualLinkNote':
-    'Выберите электронную и аудиокнигу одного произведения. Выравнивание запускается после связывания; переключение между изданиями недоступно, пока оно не завершится.',
   'library.pair.switchUnaligned':
     'У вас есть и {kind, select, ebook {аудиокнига} other {электронная книга}}. Синхронизация их между собой ещё не завершена, поэтому пока переключение будет начинаться с начала.',
   'library.download.inProgress': 'Загрузки в процессе',
@@ -640,7 +630,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Остановить чтение с голосом',
   'reader.readAlong.audiobookFailed': 'Не удалось загрузить аудиокнигу.',
-  'reader.readAlong.playFailed': 'Это аудио не удалось воспроизвести.',
   'reader.readAlong.formatFailed': 'Ваш браузер не может воспроизвести этот формат аудио.',
   'reader.readAlong.hint':
     'Чтение с голосом — нажмите на любую строку, чтобы переместить туда голос',
@@ -860,6 +849,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Не удалось удалить закладку.',
   'player.toast.finished': 'Прослушано — отлично.',
   'player.toast.playbackBlocked': 'Воспроизведение заблокировано — нажмите play ещё раз',
+  'player.toast.connectionLost': 'Соединение прервалось. Нажмите play, чтобы попробовать ещё раз.',
   'player.handoff.startingBefore':
     '{n, plural, one {Начинаем на # секунду раньше места, где вы остановились в чтении, чтобы ничего не испортить} few {Начинаем на # секунды раньше места, где вы остановились в чтении, чтобы ничего не испортить} many {Начинаем на # секунд раньше места, где вы остановились в чтении, чтобы ничего не испортить} other {Начинаем на # секунды раньше места, где вы остановились в чтении, чтобы ничего не испортить}}',
   'player.handoff.fromPosition': 'Продолжаем с места, где вы остановились в чтении',
@@ -1107,13 +1097,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} выровнено',
   'settings.overview.processing': 'Обработка',
   'settings.overview.running': 'выполняется',
-  'settings.overview.idle': 'простой',
   'settings.overview.waiting': '{n} ожидают',
   'settings.overview.failed': '{n} с ошибкой',
   'settings.overview.aligningNewMatches': 'Выравнивание новых совпадений',
   'settings.overview.manual': 'Вручную',
   'settings.overview.ready': 'Готово',
-  'settings.overview.setUp': 'Настроено',
+  'settings.overview.setUp': 'Настройка',
   'settings.overview.toAlign': 'на выравнивание',
   'settings.overview.needed': 'нужна',
   'settings.overview.unavailable': 'Недоступно',
@@ -1213,10 +1202,6 @@ const messages: Record<string, string> = {
     'Загрузки выполняются по каждой книге отдельно и явно — управляйте ими со страницы книги.',
   'settings.jobs.title': 'Фоновая активность',
   'settings.jobs.none': 'Фоновых задач пока нет.',
-  'settings.jobs.type':
-    '{type, select, align {Выравнивание по тексту} model-download {Загрузка модели} scan {Сканирование библиотеки} index-ebook {Индексация электронной книги} index-audio {Индексация аудиокниги} pair-scan {Поиск пар} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Завершено} failed {Ошибка} cancelled {Отменено} running {Выполняется} other {В очереди}}',
   'settings.account.title': 'Аккаунт',
   'settings.account.signedInAs': 'Вход выполнен как',
   'settings.account.role':
@@ -1276,7 +1261,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Не удалось его отозвать.',
   'settings.keys.namePlaceholder': 'Для чего он? Например, Claude Code',
   'settings.keys.creating': 'Создание…',
-  'settings.keys.newKey': 'Новый ключ',
   'settings.keys.connect': 'Подключить агента',
   'settings.keys.preparing': 'Подготовка…',
   'settings.keys.manualKey': 'Или создайте ключ вручную, для скрипта',
@@ -1383,8 +1367,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'Меньше',
   'stats.when.more': 'Больше',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Будни',
-  'stats.when.weekends': 'Выходные',
   'stats.when.split':
     '{weekdayPct}% вашего чтения приходится на будни, {weekendPct}% — на выходные.',
   'stats.best.title': 'Ваше лучшее время для чтения',
@@ -1410,8 +1392,6 @@ const messages: Record<string, string> = {
   'stats.split.listening': 'Прослушивание',
   'stats.split.words':
     'Прочитано {n, plural, one {# слово} few {# слова} many {# слов} other {# слова}}',
-  'stats.split.wordsUnknown':
-    'Слова считаются только для книг, чью длину знает сервер — на этой неделе таких не было.',
   'stats.split.pace': 'около {n} слов в минуту',
   'stats.split.sitting': 'Обычный сеанс длится {time}; самый долгий — {longest}.',
   'stats.books.title': 'Начатые',
@@ -1433,7 +1413,8 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Показаны только последние сеансы; более старые всё равно учтены в итогах.',
   'stats.strip.title': 'Ваша неделя',
-  'stats.strip.empty': 'Здесь появится статистика вашего чтения.',
+  'stats.strip.sittings':
+    '{n, plural, one {# сеанс} few {# сеанса} many {# сеансов} other {# сеанса}}',
   'stats.strip.open': 'Смотреть статистику',
 
   // friends
@@ -1757,7 +1738,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Выделите и скопируйте ссылку',
   'share.sheet.native': 'Поделиться…',
   'share.sheet.text': '{name} делится с вами «{title}» в ReadPort',
-  'share.sheet.creating': 'Создание ссылки…',
   'share.sheet.failed': 'Не удалось создать ссылку прямо сейчас.',
   'share.page.checking': 'Проверяем ссылку…',
   'share.page.invalidTitle': 'Эта ссылка больше не действует',

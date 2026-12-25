@@ -389,6 +389,12 @@ export function LibraryPage() {
         setOfflineBooks(null);
         return;
       }
+      // The server answered, badly, and this view is already on the screen:
+      // it stays, and says so. Only a view with nothing to show gives way.
+      if (kept && err instanceof ApiError && err.status !== 0) {
+        setError('library.loadFailed');
+        return;
+      }
       // Offline (or server down): fall back to the titles downloaded into
       // this browser, read entirely from local storage.
       const list = await loadDownloads();
@@ -404,9 +410,10 @@ export function LibraryPage() {
     }
   }, [debouncedQuery, kind, langKey, sort, showing, loadDownloads]);
 
+  // Asked again when a session that started offline finds the server.
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, user?.id]);
 
   /* ------------------------------------------- where the view was left */
 
@@ -567,7 +574,8 @@ export function LibraryPage() {
         source.push(b.kind === 'audio' && partner?.kind === 'ebook' ? partner : b);
       }
     }
-    if (showing.kind === 'user' || showing.kind === 'device') {
+    // The server answers a search itself, except where the list came whole.
+    if (showing.kind === 'user' || showing.kind === 'device' || offlineBooks) {
       const needle = debouncedQuery.trim().toLowerCase();
       if (needle) {
         source = source.filter(

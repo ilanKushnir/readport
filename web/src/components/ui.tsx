@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { type BookSummary } from '@readport/shared';
 import { coverSrc } from '../lib/cover';
 import { useT } from '../i18n';
-import { IconClose } from './icons';
+import { IconAlert, IconClose } from './icons';
 import {
   dragDismisses,
   dragOffset,
@@ -67,11 +67,6 @@ export function trapTabFocus(
 }
 
 /**
- * Focus trap for a modal surface: Tab cycles inside it, Escape closes, and
- * the control that opened it gets focus back. Shared by the Sheet and the
- * Drawer rather than copied, so the two can never drift apart.
- */
-/**
  * Stop the page behind a dialog from scrolling.
  *
  * Without this, a flick anywhere on a sheet that is not itself scrollable
@@ -107,6 +102,15 @@ export function useScrollLock(active = true): void {
   }, [active]);
 }
 
+/** The traps now on screen, the one in front last. */
+const traps: object[] = [];
+
+/**
+ * Focus trap for a modal surface: Tab cycles inside it, Escape closes, and
+ * the control that opened it gets focus back. Shared by the Sheet and the
+ * Drawer rather than copied, so the two can never drift apart. With one
+ * dialog over another, the keys belong to the one in front.
+ */
 export function useFocusTrap(ref: { current: HTMLElement | null }, onClose: () => void): void {
   // The latest onClose lives in a ref so a parent re-render (the player
   // re-renders on every timeupdate) never re-runs the focus effect and
@@ -115,7 +119,10 @@ export function useFocusTrap(ref: { current: HTMLElement | null }, onClose: () =
   onCloseRef.current = onClose;
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
+    const trap = {};
+    traps.push(trap);
     const onKey = (e: KeyboardEvent) => {
+      if (traps.at(-1) !== trap) return;
       if (e.key === 'Escape') {
         // A control inside the dialog may have used the key already - a grab
         // being cancelled, a rename being abandoned - and then the dialog
@@ -136,6 +143,7 @@ export function useFocusTrap(ref: { current: HTMLElement | null }, onClose: () =
     ref.current?.focus();
     return () => {
       document.removeEventListener('keydown', onKey);
+      traps.splice(traps.indexOf(trap), 1);
       opener?.focus?.();
     };
   }, [ref]);
@@ -622,31 +630,18 @@ export function EmptyState({
   );
 }
 
-/* -------------------------------------------------------------- Segmented */
+/* ------------------------------------------------------------ LoadFailed */
 
-export function ChipRow<T extends string>({
-  options,
-  value,
-  onChange,
-  ariaLabel,
-}: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  ariaLabel: string;
-}) {
+/** The page could not be fetched: what happened, and a way to ask again. */
+export function LoadFailed({ children, onRetry }: { children: ReactNode; onRetry: () => void }) {
+  const t = useT();
   return (
-    <div className="chip-row" role="group" aria-label={ariaLabel}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          className="chip"
-          aria-pressed={o.value === value}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className="banner banner--error" role="alert">
+      <IconAlert size={18} />
+      <span style={{ flex: 1 }}>{children}</span>
+      <button className="btn btn--ghost btn--tight" onClick={onRetry}>
+        {t('common.retry')}
+      </button>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { type Annotation } from '@readport/shared';
 import { api, ApiError, isOffline } from '../api/client';
 import { backoffMs, queueAccount } from '../progress/engine';
 import { openIdb, STORES } from '../progress/idb';
+import { timeoutSignal } from '../lib/timeout';
 import { OFFLINE_CACHE } from '../offline/names';
 
 /**
@@ -364,11 +365,6 @@ let failures = 0;
 let notBefore = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-const timeoutSignal = (): AbortSignal | undefined =>
-  typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(DELIVERY_TIMEOUT_MS)
-    : undefined;
-
 /** Deliver soon - after a server that failed has had its rest. */
 export function scheduleMarkDelivery(delayMs = 0): void {
   if (timer) clearTimeout(timer);
@@ -534,7 +530,7 @@ async function deliverOne(c: QueuedMarkChange): Promise<boolean> {
 /** Deliver one change - and for a new mark, the mark as the server keeps it. */
 async function send(c: QueuedMarkChange): Promise<Annotation | null> {
   const ch = c.change;
-  const signal = timeoutSignal();
+  const signal = timeoutSignal(DELIVERY_TIMEOUT_MS);
   if (ch.type === 'create') {
     const { mark } = ch;
     const res = await api<{ annotation: Annotation }>(

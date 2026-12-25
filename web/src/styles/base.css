@@ -105,6 +105,51 @@ h3 {
 .btn:active {
   transform: scale(0.98);
 }
+/* Everything else that is pressed answers too. `scale`, so a control placed
+   by a transform keeps its place. */
+:is(
+    .icon-btn,
+    .chip,
+    .tandem-btn,
+    .tandem-pill,
+    .readalong__play,
+    .book-card__add,
+    .dash__card,
+    .stats-strip
+  ):active:not(:disabled) {
+  scale: 0.97;
+}
+/* Small to look at, a full target for a finger. */
+@media (pointer: coarse) {
+  :is(
+    .crumb a,
+    .brand,
+    .queue__toggle,
+    .reader-searchpill,
+    .pr__chev,
+    .settings-foot__version,
+    .settings-foot__github,
+    .stats-books__title
+  ) {
+    position: relative;
+  }
+  :is(
+    .crumb a,
+    .brand,
+    .queue__toggle,
+    .reader-searchpill,
+    .pr__chev,
+    .settings-foot__version,
+    .settings-foot__github,
+    .stats-books__title
+  )::after {
+    content: '';
+    position: absolute;
+    inset: 50% -4px auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -216,19 +261,22 @@ h3 {
 .input::placeholder {
   color: var(--rp-text-soft);
 }
-select.input {
+.input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+/* One chevron for every select, at the end of the line in both directions. */
+select.input,
+.lang-pick__select {
   appearance: none;
-  padding-inline-end: var(--sp-6);
-  background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position:
-    calc(100% - 18px) 50%,
-    calc(100% - 13px) 50%;
-  background-size:
-    5px 5px,
-    5px 5px;
+  -webkit-appearance: none;
+  padding-inline-end: 32px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23857a6b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
   background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+[dir='rtl'] select.input,
+[dir='rtl'] .lang-pick__select {
+  background-position: left 12px center;
 }
 
 .field {
@@ -273,7 +321,9 @@ select.input {
   font-size: 14px;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--rp-duration-quick) var(--rp-ease);
+  transition:
+    background-color var(--rp-duration-quick) var(--rp-ease),
+    scale var(--rp-duration-quick) var(--rp-ease);
 }
 .chip[aria-pressed='true'],
 .chip[role='radio'][aria-checked='true'] {
@@ -354,11 +404,6 @@ select.input {
   background: var(--rp-surface);
   border: 1px solid var(--rp-border-strong);
   color: var(--rp-text);
-}
-.badge--paired {
-  background: var(--rp-surface-raised);
-  border-color: var(--rp-primary);
-  color: var(--rp-interactive);
 }
 .badge--audio {
   color: var(--rp-accent);
@@ -632,13 +677,6 @@ body:has(.app-body) {
   font-weight: 400;
   font-family: var(--rp-font-ui);
 }
-.section-title__stats {
-  margin-inline-start: auto;
-  color: var(--rp-text-soft);
-  font-size: 13px;
-  font-weight: 400;
-  font-family: var(--rp-font-ui);
-}
 
 .hero {
   margin-block-end: var(--sp-6);
@@ -672,8 +710,10 @@ body:has(.app-body) {
   background: var(--rp-surface);
   transition: transform var(--rp-duration-base) var(--rp-ease);
 }
-.hero-card__cover:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .hero-card__cover:hover {
+    transform: translateY(-2px);
+  }
 }
 .hero-card__img {
   width: 100%;
@@ -864,9 +904,11 @@ body:has(.app-body) {
   box-shadow: var(--rp-shadow-1);
   transition: transform var(--rp-duration-quick) var(--rp-ease);
 }
-.book-card:hover .book-card__coverwrap {
-  transform: translateY(-2px);
-  box-shadow: var(--rp-shadow-2);
+@media (hover: hover) {
+  .book-card:hover .book-card__coverwrap {
+    transform: translateY(-2px);
+    box-shadow: var(--rp-shadow-2);
+  }
 }
 .book-card__cover {
   width: 100%;
@@ -1955,22 +1997,6 @@ body:has(.app-body) {
     width: 180px;
   }
 }
-.tandem-card {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-4);
-  margin-block-end: var(--sp-5);
-  border-radius: var(--radius-card);
-  border: 1px solid color-mix(in srgb, var(--rp-primary) 35%, var(--rp-border));
-  background:
-    linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--rp-primary) 10%, transparent),
-      transparent 60%
-    ),
-    var(--rp-surface-raised);
-}
 .tandem-card__icon {
   width: 44px;
   height: 44px;
@@ -1995,14 +2021,6 @@ body:has(.app-body) {
 }
 .tandem-card__sub a {
   margin-inline-start: 6px;
-}
-@media (max-width: 560px) {
-  .tandem-card {
-    flex-wrap: wrap;
-  }
-  .tandem-card > .btn {
-    width: 100%;
-  }
 }
 .book-hero__body {
   min-width: 0;
@@ -2627,18 +2645,6 @@ body:has(.app-body) {
   padding: 1px 6px;
   border-radius: 4px;
 }
-.settings-advanced {
-  margin-block: var(--sp-3);
-  border: 1px solid var(--rp-border);
-  border-radius: var(--radius-card);
-  padding: var(--sp-2) var(--sp-4);
-}
-.settings-advanced summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  padding-block: var(--sp-2);
-}
 .badge--muted {
   color: var(--rp-text-soft);
   border-color: var(--rp-border);
@@ -2709,12 +2715,6 @@ body:has(.app-body) {
 }
 
 /* ------------------------------------------------------------ speech models */
-.model-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: var(--sp-3);
-  margin-block: var(--sp-3);
-}
 .model-card {
   display: flex;
   flex-direction: column;
@@ -2735,20 +2735,10 @@ body:has(.app-body) {
   gap: var(--sp-2);
   flex-wrap: wrap;
 }
-.model-card__native {
-  font-family: var(--rp-font-reading);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
-}
 .model-card__lang {
   color: var(--rp-text-soft);
   font-size: 13px;
   flex: 1;
-}
-.model-card__select .input {
-  min-height: 38px;
-  font-size: 13.5px;
 }
 .model-card__note {
   margin: 0;
@@ -2859,24 +2849,13 @@ body:has(.app-body) {
 }
 .lang-pick__select {
   min-height: 32px;
-  padding: 0 28px 0 10px;
+  padding-inline-start: 12px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--rp-border-strong);
-  background: var(--rp-surface-raised);
+  background-color: var(--rp-surface-raised);
   color: var(--rp-text);
   font-size: 13px;
   font-weight: 600;
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position:
-    calc(100% - 14px) 50%,
-    calc(100% - 9px) 50%;
-  background-size:
-    5px 5px,
-    5px 5px;
-  background-repeat: no-repeat;
 }
 .evidence-cell.is-good b {
   color: var(--rp-interactive);
@@ -2892,19 +2871,6 @@ body:has(.app-body) {
 .banner .grow {
   flex: 1;
   min-width: 0;
-}
-.align-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--radius-card);
-  background: var(--rp-surface);
-  font-size: 13.5px;
-}
-.align-progress .progressbar {
-  margin-block-start: 6px;
-  height: 5px;
 }
 .align-summary {
   font-size: 13.5px;
@@ -3221,9 +3187,15 @@ body:has(.app-body) {
   padding-block-end: var(--sp-6);
   border-block-end: 1px solid var(--rp-border);
 }
+/* The week's strip is a divider enough, where there is one. */
+.band--continue:has(+ .stats-strip) {
+  padding-block-end: 0;
+  border-block-end: 0;
+  margin-block-end: var(--sp-5);
+}
 .band__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
   margin-block-end: var(--sp-4);
@@ -3256,7 +3228,7 @@ body:has(.app-body) {
 /* The totals and the Edit button, together at the end of the heading. */
 .band__side {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-3);
@@ -3286,23 +3258,32 @@ body:has(.app-body) {
 .input--select {
   width: auto;
   flex: 0 0 auto;
-  padding-inline-end: 32px;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23857a6b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
 }
-[dir='rtl'] .input--select {
-  background-position: left 12px center;
-  padding-inline-end: 32px;
+/* Where one row is too short, the filters wrap, not the sort. */
+@media (max-width: 1023px) {
+  .toolbar__filters {
+    order: 1;
+  }
 }
 @media (max-width: 640px) {
   .band__stats {
     display: none;
   }
+  /* Search and sort share the first row, so the covers start one row higher. */
+  .toolbar {
+    gap: var(--sp-2);
+  }
+  .toolbar .searchbox {
+    flex: 1 1 0;
+    min-width: 0;
+  }
   .toolbar .input--select {
-    flex: 1 1 40%;
+    max-width: 38%;
+    text-overflow: ellipsis;
+    field-sizing: content;
+  }
+  .toolbar__filters {
+    flex: 1 1 100%;
   }
 }
 
@@ -3421,25 +3402,6 @@ body:has(.app-body) {
 }
 .wizard .banner {
   margin: var(--sp-4) var(--sp-6) 0;
-}
-.lang-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.lang-chip {
-  border: 1px solid var(--rp-border-strong);
-  background: var(--rp-surface-raised);
-  color: var(--rp-text);
-  border-radius: var(--radius-pill);
-  padding: 8px 14px;
-  font-size: 14px;
-  cursor: pointer;
-}
-.lang-chip.is-on {
-  background: var(--rp-primary);
-  border-color: var(--rp-primary);
-  color: var(--rp-bg);
 }
 .review {
   margin: 0;
@@ -3631,16 +3593,6 @@ body:has(.app-body) {
 .crumb a {
   color: inherit;
 }
-.people-teaser {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-4);
-  flex-wrap: wrap;
-}
-.people-teaser h2 {
-  margin-bottom: 4px;
-}
 .roles-legend {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3657,20 +3609,10 @@ body:has(.app-body) {
   gap: 4px;
   font-size: 13px;
   color: var(--rp-text-soft);
-  border-inline-start-width: 4px;
 }
-.roles-legend__item strong {
-  color: var(--rp-text);
-  font-size: 14px;
-}
-.roles-legend__item--admin {
-  border-inline-start-color: var(--rp-interactive);
-}
-.roles-legend__item--curator {
-  border-inline-start-color: var(--rp-accent);
-}
-.roles-legend__item--reader {
-  border-inline-start-color: var(--rp-border-strong);
+/* The same badge the accounts below wear, so the legend explains it. */
+.roles-legend__item .badge {
+  align-self: flex-start;
 }
 .people {
   list-style: none;
@@ -3741,7 +3683,7 @@ body:has(.app-body) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 12px;
   font-size: 12.5px;
   color: var(--rp-text-soft);
 }
@@ -3973,9 +3915,15 @@ body:has(.app-body) {
 /* ---------------------------------------------------------------- settings dashboard */
 .dash {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  /* Six cards for an admin, five for a reader. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3);
   margin-block-end: var(--sp-6);
+}
+@media (min-width: 640px) {
+  .dash {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .dash__card {
   display: flex;
@@ -3991,9 +3939,11 @@ body:has(.app-body) {
     border-color var(--rp-duration-base) var(--rp-ease),
     transform var(--rp-duration-base) var(--rp-ease);
 }
-.dash__card:hover {
-  border-color: var(--rp-border-strong);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .dash__card:hover {
+    border-color: var(--rp-border-strong);
+    transform: translateY(-1px);
+  }
 }
 .dash__card.is-warn {
   border-color: color-mix(in srgb, var(--rp-danger) 45%, var(--rp-border));
@@ -4016,6 +3966,10 @@ body:has(.app-body) {
   animation: rp-pulse 1.8s ease-out infinite;
 }
 .dash__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
   font-family: var(--rp-font-reading);
   font-size: 26px;
   line-height: 1.1;
@@ -4027,7 +3981,6 @@ body:has(.app-body) {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--rp-text-soft);
-  margin-inline-start: 4px;
   /* "on this device" drops to the next line whole, never "on this / device". */
   white-space: nowrap;
 }
@@ -4142,6 +4095,9 @@ body:has(.app-body) {
   display: none;
 }
 .app-header__shelves {
+  /* Its height is for the thumb, not for the header: which must not grow,
+     and push the page down, on the pages that show it. */
+  margin-block: -8px;
   min-height: 38px;
   padding: 0 var(--sp-3);
   font-size: 14.5px;
@@ -4334,6 +4290,9 @@ body:has(.app-body) {
 /* A row that vanishes when empty teaches the reader the app is unreliable;
    a dim zero is honest and stays where they last saw it. */
 .sidebar__row.is-zero:not(.is-active) {
+  color: var(--rp-text-soft);
+}
+.sidebar__row.is-zero:not(.is-active) svg {
   opacity: 0.6;
 }
 .sidebar__empty {
@@ -5159,14 +5118,20 @@ body[data-rp-dragging] * {
 .sidebar__value.is-empty {
   opacity: 0.55;
 }
+.book-hero__meta .lang-pick {
+  margin-inline-start: 0;
+}
 .book-hero__meta .lang-pick__select {
   font: inherit;
   color: inherit;
-  background: transparent;
+  background-color: transparent;
   border: 1px solid var(--rp-border);
   border-radius: var(--radius-control);
-  padding: 2px 6px;
+  padding-block: 2px;
+  padding-inline-start: 8px;
   max-width: 220px;
+  /* As wide as the language it shows, not the longest one it lists. */
+  field-sizing: content;
 }
 
 /* Choosing what Browse offers. `.sheet__lede` and `.sheet__actions` are the
@@ -5266,17 +5231,6 @@ body[data-rp-dragging] * {
     padding: 0 4px;
     font-size: 12.5px;
   }
-}
-
-/* A bulk action belongs on the heading of the group it acts on, pushed to
-   the far end so it never reads as part of the count. */
-.section-title__action {
-  margin-inline-start: auto;
-  /* The heading aligns on the baseline; a 44px button on that baseline sits
-     far too low. */
-  align-self: center;
-  min-height: 44px;
-  font-size: 14px;
 }
 
 /* A smaller button, for a secondary action beside a heading. Still a real
@@ -5648,6 +5602,11 @@ body[data-rp-dragging] * {
     justify-content: flex-start;
     padding-inline-start: calc(28px + var(--sp-3));
   }
+  /* One does. */
+  .friends-row__actions:has(> .btn:only-child) {
+    flex-basis: auto;
+    padding-inline-start: 0;
+  }
 }
 
 /* The dot: a friend's colour and nothing else. `--friend-colour` and
@@ -5711,8 +5670,10 @@ body[data-rp-dragging] * {
   padding: 0;
   cursor: pointer;
 }
-.friends-dot--swatch:hover {
-  transform: scale(1.1);
+@media (hover: hover) {
+  .friends-dot--swatch:hover {
+    transform: scale(1.1);
+  }
 }
 .friends-dot--swatch[aria-pressed='true'] {
   border-color: var(--rp-text);

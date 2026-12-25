@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Smazat',
   'common.remove': 'Odebrat',
   'common.retry': 'Zkusit znovu',
+  'common.loadFailed': 'Teď se to nepodařilo načíst.',
   'common.back': 'Zpět',
   'common.continue': 'Pokračovat',
   'common.edit': 'Upravit',
   'common.loading': 'Načítání',
   'common.dismiss': 'Zavřít',
-  'common.yes': 'Ano',
-  'common.no': 'Ne',
   'common.unknown': 'Neznámé',
   'common.ebook': 'E-kniha',
   'common.audiobook': 'Audiokniha',
@@ -504,16 +503,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Jazyk nastaven na {name}',
   'library.book.languageAuto': 'Jazyk se znovu řídí souborem',
   'library.book.languageFailed': 'Jazyk se nepodařilo změnit.',
-  'library.pair.handoffReady':
-    'Přepínání čtení/poslech je připraveno – {pct} % vět se přepíná přesně; zbytek je přibližný nebo nedostupný.',
-  'library.pair.candidate':
-    'Bylo nalezeno možné odpovídající vydání – zkontrolujte ho na stránce Párování.',
-  'library.pair.linkedUnaligned':
-    'Spárované vydání propojeno. Přepínání mezi textem a zvukem není dostupné, dokud se nedokončí zarovnání.',
-  'library.pair.unalignedNote':
-    'Zatím nezarovnáno – přepínání mezi vydáními není dostupné, dokud se nedokončí zarovnání.',
-  'library.pair.manualLinkNote':
-    'Vyberte e-knihu a audioknihu stejného díla. Zarovnání se spustí po propojení; přepínání mezi vydáními není dostupné, dokud se nedokončí zarovnání.',
   'library.pair.switchUnaligned':
     'Vlastníte i {kind, select, ebook {audioknihu} other {e-knihu}}. Jejich vzájemné časování ještě neskončilo, takže přechod mezi nimi zatím začne od začátku.',
   'library.download.inProgress': 'Probíhající stahování',
@@ -635,7 +624,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Zastavit čtení s vyprávěním',
   'reader.readAlong.audiobookFailed': 'Audioknihu se nepodařilo načíst.',
-  'reader.readAlong.playFailed': 'Tento zvuk se nepodařilo přehrát.',
   'reader.readAlong.formatFailed': 'Váš prohlížeč nedokázal přehrát tento formát zvuku.',
   'reader.readAlong.hint': 'Čtení s vyprávěním – klepnutím na libovolný řádek tam přesunete hlas',
   'reader.readAlong.stillLoading': 'Vyprávění se stále načítá.',
@@ -854,6 +842,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Záložku se nepodařilo smazat.',
   'player.toast.finished': 'Dokončeno – pěkná práce',
   'player.toast.playbackBlocked': 'Přehrávání zablokováno – klepněte znovu na přehrát',
+  'player.toast.connectionLost': 'Spojení se přerušilo. Klepněte na přehrát a zkuste to znovu.',
   'player.handoff.startingBefore':
     '{n, plural, one {Začíná # sekundu před vaší pozicí čtení, aby nic neprozradilo} few {Začíná # sekundy před vaší pozicí čtení, aby nic neprozradilo} many {Začíná # sekundy před vaší pozicí čtení, aby nic neprozradilo} other {Začíná # sekund před vaší pozicí čtení, aby nic neprozradilo}}',
   'player.handoff.fromPosition': 'Pokračování od vaší pozice čtení',
@@ -1095,15 +1084,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} zarovnáno',
   'settings.overview.processing': 'Zpracování',
   'settings.overview.running': 'probíhá',
-  'settings.overview.idle': 'nečinné',
   'settings.overview.waiting': '{n} čeká',
   'settings.overview.failed': '{n} selhalo',
   'settings.overview.aligningNewMatches': 'Zarovnávání nových shod',
   'settings.overview.manual': 'Ručně',
   'settings.overview.ready': 'Připraveno',
-  'settings.overview.setUp': 'Nastaveno',
+  'settings.overview.setUp': 'Nastavení',
   'settings.overview.toAlign': 'k zarovnání',
-  'settings.overview.needed': 'potřeba',
+  'settings.overview.needed': 'je potřeba',
   'settings.overview.unavailable': 'Nedostupné',
   'settings.overview.modelInstalled': 'Model nainstalován',
   'settings.overview.modelNotInstalled': 'Model zatím není nainstalován',
@@ -1201,10 +1189,6 @@ const messages: Record<string, string> = {
     'Stahování je pro jednotlivé tituly a je výslovné – spravujte ho na stránce každé knihy.',
   'settings.jobs.title': 'Aktivita na pozadí',
   'settings.jobs.none': 'Zatím žádné úlohy na pozadí.',
-  'settings.jobs.type':
-    '{type, select, align {Zarovnat s textem} model-download {Stahování modelu} scan {Sken knihovny} index-ebook {Indexace e-knihy} index-audio {Indexace audioknihy} pair-scan {Hledání párů} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Dokončeno} failed {Selhalo} cancelled {Zrušeno} running {Probíhá} other {Ve frontě}}',
   'settings.account.title': 'Účet',
   'settings.account.signedInAs': 'Přihlášení jako',
   'settings.account.role':
@@ -1263,7 +1247,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Nepodařilo se ho odvolat.',
   'settings.keys.namePlaceholder': 'K čemu slouží? např. Claude Code',
   'settings.keys.creating': 'Vytváření…',
-  'settings.keys.newKey': 'Nový klíč',
   'settings.keys.connect': 'Připojit agenta',
   'settings.keys.preparing': 'Připravuji…',
   'settings.keys.manualKey': 'Nebo vytvořte holý klíč ručně, pro skript',
@@ -1411,8 +1394,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'méně',
   'stats.when.more': 'více',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Všední dny',
-  'stats.when.weekends': 'Víkendy',
   'stats.when.split':
     '{weekdayPct} % vašeho čtení připadá na všední dny, {weekendPct} % na víkend.',
   'stats.best.title': 'Váš nejlepší čas na čtení',
@@ -1437,8 +1418,6 @@ const messages: Record<string, string> = {
   'stats.split.listening': 'Poslech',
   'stats.split.words':
     'Přečteno {n, plural, one {# slovo} few {# slova} many {# slova} other {# slov}}',
-  'stats.split.wordsUnknown':
-    'Slova se počítají jen u knih, jejichž délku server zná – u žádné z tohoto týdne to neplatilo.',
   'stats.split.pace': 'asi {n} slov za minutu',
   'stats.split.sitting': 'Typické sezení trvá {time}; nejdelší bylo {longest}.',
   'stats.books.title': 'Rozečtené',
@@ -1460,7 +1439,8 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Zobrazena jsou nejnovější sezení; starší se stále počítají do součtů.',
   'stats.strip.title': 'Váš týden',
-  'stats.strip.empty': 'Tady se objeví vaše statistiky čtení.',
+  'stats.strip.sittings':
+    '{n, plural, one {# sezení} few {# sezení} many {# sezení} other {# sezení}}',
   'stats.strip.open': 'Zobrazit statistiky',
 
   // friends
@@ -1745,7 +1725,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Vyberte a zkopírujte odkaz',
   'share.sheet.native': 'Sdílet…',
   'share.sheet.text': '{name} s vámi sdílí {title} na ReadPortu',
-  'share.sheet.creating': 'Vytváření odkazu…',
   'share.sheet.failed': 'Tento odkaz se teď nepodařilo vytvořit.',
   'share.page.checking': 'Kontrola odkazu…',
   'share.page.invalidTitle': 'Tento sdílený odkaz už není platný',

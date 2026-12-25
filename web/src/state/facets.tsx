@@ -14,6 +14,7 @@ import {
   sidebarFacetsOf,
 } from '@readport/shared';
 import { api } from '../api/client';
+import { onAccountGone } from './account';
 import { useSession } from './session';
 
 /**
@@ -92,6 +93,14 @@ function writeCachedGroups(groups: FacetGroup[]): void {
   }
 }
 
+onAccountGone(() => {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    /* private mode */
+  }
+});
+
 function scopeParams(scope: FacetScope): string {
   const params = new URLSearchParams();
   if (scope.query?.trim()) params.set('query', scope.query.trim());
@@ -116,7 +125,8 @@ export function FacetsProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!user) {
-      setGroups([]);
+      // Offline there is nobody to ask for, only what this browser last saw.
+      setGroups(phase === 'offline' ? readCachedGroups() : []);
       setPrefs(null);
       setLoading(false);
       return;
@@ -137,7 +147,7 @@ export function FacetsProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, phase]);
 
   // Counts for the current view. The whole library needs no second request;
   // a search, a format or a shelf asks the server to count what it shows.

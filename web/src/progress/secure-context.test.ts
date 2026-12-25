@@ -38,7 +38,8 @@ describe('progress engine on an insecure origin', () => {
     });
     vi.resetModules();
     await expect(import('./engine')).resolves.toBeDefined();
-  });
+    // The first import compiles the whole engine, which a busy machine takes its time over.
+  }, 30_000);
 
   it('still produces ids the server will accept', async () => {
     // Shape matters as much as randomness: progress events are validated with

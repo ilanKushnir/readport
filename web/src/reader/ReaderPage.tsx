@@ -27,19 +27,16 @@ import {
   patchedMark,
   recordMarkChange,
 } from '../marks/outbox';
-import { Sheet, useToast, useFocusTrap, useScrollLock } from '../components/ui';
-import { createPortal } from 'react-dom';
+import { Sheet, useToast } from '../components/ui';
 import { useT } from '../i18n';
 import { useFormat } from '../i18n/useFormat';
 import { FriendMarkers, FriendsButton, useFriendsOnBook } from '../friends/FriendsOnBar';
-import { type MessageKey } from '../i18n/messages/en';
 import { useProgressNotices } from '../progress/notices';
 import {
   IconBack,
   IconBookmark,
   IconChevronLeft,
   IconChevronRight,
-  IconCheck,
   IconClose,
   IconHighlighter,
   IconHighlighterOff,
@@ -49,7 +46,6 @@ import {
   IconReadAlong,
   IconSearch,
   IconShare,
-  IconSun,
   IconToc,
   IconType,
   IconLanguages,
@@ -78,14 +74,7 @@ import {
 import { NarrationBar, useNarration } from './Narration';
 import { readerKeyAction } from './keys';
 import { hasCommandModifier, isKeyboardFocusedControl, isTypingTarget } from '../lib/keys';
-import {
-  cueForOffset,
-  cueForTurn,
-  isConfident,
-  nearestCue,
-  paceOffset,
-  type Cue,
-} from './readalong';
+import { cueForOffset, cueForTurn, isConfident, nearestCue, paceOffset } from './readalong';
 import {
   AUTO_SCROLL_STEP_MS,
   autoScrollTarget,
@@ -97,11 +86,12 @@ import {
   ScrollOwnership,
 } from './motion';
 import { LineOverlay, pageTurning } from './LineOverlay';
-import { canPaint, paintRanges } from './paint';
+import { paintRanges } from './paint';
 import { LanguagesSheet } from '../translations/LanguagesSheet';
 import { PeekSheet } from '../translations/PeekSheet';
 import { hostOrigin, outlinePath, outlineRuns } from './overlay';
 import { lineBoxes, relativeTo, sameBoxes, type LineBox } from './overlay';
+import { pageGesture, scrollStep } from './gesture';
 import { trimQuote } from './share';
 import { liveCheckpointOffset } from './liveOffset';
 import { holdAwake } from '../lib/wakeLock';
@@ -118,7 +108,6 @@ import { cachedPlaces, fetchPlaces, forgetPlace } from './places';
 import { PlacesPanel } from './PlacesPanel';
 import { ResumeMarker } from './ResumeMarker';
 import { BeyondTextCard } from './BeyondText';
-import { VoiceMarkGlyph } from './VoiceMarkGlyph';
 import {
   clipRects,
   placeSelectionToolbar,
@@ -129,22 +118,32 @@ import {
 import {
   computePageLayout,
   effectiveTheme,
-  FONTS,
   loadPrefs,
   syncPrefs,
   MARGINS,
   pageCountFor,
   readerTypeVars,
   savePrefs,
-  SIZE_MAX,
-  SIZE_MIN,
-  WASH_MAX,
-  WASH_MIN,
   type PageLayout,
   type ReaderPrefs,
-  type ReaderTheme,
 } from './prefs';
-import { ReadingPreview, previewSample, type PreviewSample } from './ReadingPreview';
+import { previewSample, type PreviewSample } from './ReadingPreview';
+import {
+  contentOriginBox,
+  interceptLink,
+  isRtlLanguage,
+  locatorAt,
+  offsetForFragment,
+  paintHandoff,
+  pctFor,
+  shifted,
+  spanOnScreen,
+  spokenOffset,
+  tapInSelection,
+  trappedContent,
+} from './locate';
+import { ReaderSettingsSheet } from './ReaderSettingsSheet';
+import { SearchSpotlight } from './SearchSpotlight';
 import { formatDuration } from '../lib/format';
 import { applyAppThemeColor, setThemeColor } from '../lib/themeColor';
 
@@ -279,6 +278,8 @@ export function ReaderPage() {
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [prefs, setPrefs] = useState<ReaderPrefs>(loadPrefs);
   const [chrome, setChrome] = useState(true);
+  /** The mark whose popover is open, and where. */
+  const [markPop, setMarkPop] = useState<{ a: Annotation; x: number; y: number } | null>(null);
   const [sheet, setSheet] = useState<SheetKind>('none');
   /** The page's own words for the preview in Reading settings, taken as they open. */
   const [settingsSample, setSettingsSample] = useState<PreviewSample | null>(null);
@@ -341,7 +342,12 @@ export function ReaderPage() {
    * Per-chapter, not a preference: the next chapter gets a fresh chance.
    */
   const [paginationFailed, setPaginationFailed] = useState(false);
-  const [loadError, setLoadError] = useState<MessageKey | null>(null);
+  /** The book itself could not be opened, or - with it open - a chapter of it. */
+  const [loadError, setLoadError] = useState<'reader.error.openFailed' | null>(null);
+  const [chapterFailed, setChapterFailed] = useState(false);
+  /** Bumped to ask for the one that failed again. */
+  const [openAttempt, setOpenAttempt] = useState(0);
+  const [chapterAttempt, setChapterAttempt] = useState(0);
   const [selection, setSelection] = useState<{
     start: number;
     end: number;
@@ -791,12 +797,13 @@ export function ReaderPage() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, openAttempt]);
 
-  // Load chapter content when spineIdx changes.
+  // Load chapter content when spineIdx changes, or when asked to try again.
   useEffect(() => {
     if (spineIdx < 0 || !manifest) return;
     chapterLoadingRef.current = true;
+    setChapterFailed(false);
     let alive = true;
     (async () => {
       try {
@@ -819,15 +826,14 @@ export function ReaderPage() {
         setSentences(sen.sentences);
         setHtml(text);
         setLoadSeq((n) => n + 1);
-        setLoadError(null);
       } catch {
-        if (alive) setLoadError('reader.error.chapterFailed');
+        if (alive) setChapterFailed(true);
       }
     })();
     return () => {
       alive = false;
     };
-  }, [id, spineIdx, manifest]);
+  }, [id, spineIdx, manifest, chapterAttempt]);
 
   /* -------------------------------------------------- layout + position */
 
@@ -1579,6 +1585,10 @@ export function ReaderPage() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let footerTimer: ReturnType<typeof setTimeout> | null = null;
     const onScroll = () => {
+      // The text on screen is still the last chapter's, and the place would
+      // be written down as one in the chapter on its way.
+      if (chapterLoadingRef.current) return;
+      setMarkPop(null);
       if (scrollOwnership.current.matches(scroller)) return;
       detachFollowing();
       // Footer: cheap, throttled to ~12 updates/s (a timer, not rAF, so a
@@ -1587,7 +1597,7 @@ export function ReaderPage() {
         footerTimer = setTimeout(() => {
           footerTimer = null;
           const map = textMapRef.current;
-          if (!map) return;
+          if (!map || chapterLoadingRef.current) return;
           const off = firstVisibleOffset(
             map,
             scroller.getBoundingClientRect(),
@@ -1603,7 +1613,7 @@ export function ReaderPage() {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         const map = textMapRef.current;
-        if (!map) return;
+        if (!map || chapterLoadingRef.current) return;
         const rect = scroller.getBoundingClientRect();
         const off = firstVisibleOffset(map, rect, hintForOffset(map, currentOffsetRef.current));
         if (off !== null && Math.abs(off - currentOffsetRef.current) > 40) {
@@ -1795,6 +1805,22 @@ export function ReaderPage() {
     toast.show(t('reader.toast.finished'));
   }, [manifest, spineIdx, sentences, id, toast, t]);
 
+  /** A page of scroll view, clear of whichever bars are over the text (gesture.ts). */
+  const screenStep = useCallback(
+    (box: HTMLElement) => {
+      const line = contentRef.current
+        ? parseFloat(getComputedStyle(contentRef.current).lineHeight)
+        : NaN;
+      const covered = chrome
+        ? chromeInset.top + chromeInset.bottom
+        : readAlong
+          ? chromeInset.bottom
+          : 0;
+      return scrollStep(box.clientHeight, covered, line || 32);
+    },
+    [chrome, chromeInset, readAlong],
+  );
+
   const nextPage = useCallback(() => {
     if (chapterLoadingRef.current) return;
     // Only an explicit successful relocation gives the voice control again.
@@ -1808,7 +1834,7 @@ export function ReaderPage() {
       const s = scrollBox();
       if (!s) return;
       if (s.scrollTop + s.clientHeight < s.scrollHeight - 2) {
-        s.scrollTop += s.clientHeight * 0.9;
+        s.scrollTop += screenStep(s);
         return;
       }
     } else if (page < pageCount - 1) {
@@ -1823,6 +1849,7 @@ export function ReaderPage() {
     prefs.mode,
     paginationFailed,
     scrollBox,
+    screenStep,
     page,
     pageCount,
     manifest,
@@ -1830,9 +1857,7 @@ export function ReaderPage() {
     goToPage,
     gotoChapter,
     carrySelection,
-    id,
-    sentences,
-    toast,
+    finishBook,
   ]);
 
   const prevPage = useCallback(() => {
@@ -1844,7 +1869,7 @@ export function ReaderPage() {
       const s = scrollBox();
       if (!s) return;
       if (s.scrollTop > 1) {
-        s.scrollTop -= s.clientHeight * 0.9;
+        s.scrollTop -= screenStep(s);
         return;
       }
     } else if (page > 0) {
@@ -2916,34 +2941,30 @@ export function ReaderPage() {
    * listeners are set up once: the narration changes with every tick of the
    * voice, and re-subscribing on each would be busywork.
    */
-  const keysRef = useRef({
+  const keys = {
     sheet,
     readAlong,
     rtl,
     scrolling: prefs.mode === 'scroll' || paginationFailed,
     narration,
-    nextPage,
-    prevPage,
-    clearSelection,
-    leave: () => navigate(`/book/${id}`),
-  });
-  keysRef.current = {
-    sheet,
-    readAlong,
-    rtl,
-    scrolling: prefs.mode === 'scroll' || paginationFailed,
-    narration,
+    markOpen: markPop !== null,
     nextPage,
     prevPage,
     clearSelection,
     leave: () => navigate(`/book/${id}`),
   };
+  const keysRef = useRef(keys);
+  keysRef.current = keys;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = keysRef.current;
       if (k.sheet !== 'none' || e.defaultPrevented) return;
       if (e.key === 'Escape') {
-        // A selection being carried, then a selection, then the reader.
+        // An open mark, a selection being carried, a selection, then the reader.
+        if (k.markOpen) {
+          setMarkPop(null);
+          return;
+        }
         if (pendingSelRef.current) {
           setPendingSel(null);
           return;
@@ -3397,7 +3418,6 @@ export function ReaderPage() {
     [manifest, sentences, spineIdx],
   );
 
-  const [markPop, setMarkPop] = useState<{ a: Annotation; x: number; y: number } | null>(null);
   /** The colour row in place of the icons, while a highlight colour is being chosen. */
   const [palette, setPalette] = useState(false);
   const [markPalette, setMarkPalette] = useState(false);
@@ -3991,6 +4011,15 @@ export function ReaderPage() {
         <div className="empty-state" style={{ margin: 'auto' }}>
           <h2>{t('reader.error.title')}</h2>
           <p>{t(loadError)}</p>
+          <button
+            className="btn"
+            onClick={() => {
+              setLoadError(null);
+              setOpenAttempt((n) => n + 1);
+            }}
+          >
+            {t('common.retry')}
+          </button>
           <Link className="btn btn--secondary" to={`/book/${id}`}>
             {t('reader.error.backToDetails')}
           </Link>
@@ -4164,7 +4193,7 @@ export function ReaderPage() {
   );
 
   return (
-    <div
+    <main
       className={`reader-page ${chrome ? '' : 'chrome-hidden'} ${readAlong ? 'is-readalong' : ''}`}
       data-reader-theme={theme}
       style={
@@ -4341,24 +4370,27 @@ export function ReaderPage() {
               // nothing but a picture could not be turned, by a swipe or an
               // edge, in either direction.
               onPointerDown={(e) => {
-                swipeRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+                // Only the main button: the other one asks for the browser's menu.
+                swipeRef.current =
+                  e.button === 0 ? { x: e.clientX, y: e.clientY, t: Date.now() } : null;
                 handoffCleanupRef.current?.();
               }}
               onPointerUp={(e) => {
                 const sw = swipeRef.current;
                 swipeRef.current = null;
                 if (!sw) return;
-                const dx = e.clientX - sw.x;
-                const dy = e.clientY - sw.y;
-                if (Math.abs(dx) > 48 && Math.abs(dy) < 60 && Date.now() - sw.t < 600) {
-                  const backward = rtl ? dx < 0 : dx > 0;
-                  if (backward) prevPage();
-                  else nextPage();
-                } else if (
-                  Math.abs(dx) < 8 &&
-                  Math.abs(dy) < 8 &&
-                  !(e.target as Element).closest('a')
-                ) {
+                const gesture = pageGesture(
+                  {
+                    dx: e.clientX - sw.x,
+                    dy: e.clientY - sw.y,
+                    ms: Date.now() - sw.t,
+                    mouse: e.pointerType === 'mouse',
+                  },
+                  rtl,
+                );
+                if (gesture === 'prev') prevPage();
+                else if (gesture === 'next') nextPage();
+                else if (gesture === 'tap' && !(e.target as Element).closest('a')) {
                   const sel = document.getSelection();
                   if (sel && !sel.isCollapsed) {
                     // A tap on the selected words brings the platform's own
@@ -4448,6 +4480,19 @@ export function ReaderPage() {
               </div>
             )}
             {overText}
+          </div>
+        )}
+        {/* Over the page rather than instead of it: the page is measured, and
+            goes on being the same page once the chapter arrives. */}
+        {chapterFailed && (
+          <div className="reader-failed" role="alert">
+            <p>{t('reader.error.chapterFailed')}</p>
+            <button className="btn" onClick={() => setChapterAttempt((n) => n + 1)}>
+              {t('common.retry')}
+            </button>
+            <Link className="btn btn--secondary" to={`/book/${id}`}>
+              {t('reader.error.backToDetails')}
+            </Link>
           </div>
         )}
         {/* A selection carried over a page turn: the way to finish it, at
@@ -5276,6 +5321,7 @@ export function ReaderPage() {
               id="note-text"
               className="input"
               rows={4}
+              maxLength={10_000}
               autoFocus
               style={{ paddingBlock: 10, resize: 'vertical' }}
               value={noteDraft}
@@ -5309,657 +5355,6 @@ export function ReaderPage() {
       {/* The narration itself. Mounted only while reading along, so turning it
           off is the same act as unmounting the element that makes the sound. */}
       {narration.element}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------- helpers */
-
-function pctFor(manifest: ReaderManifest, spineIdx: number, charOffset: number): number {
-  const ch = manifest.chapters[spineIdx];
-  if (!ch || manifest.totalChars === 0) return 0;
-  return Math.min(1, Math.max(0, (ch.cumChars + charOffset) / manifest.totalChars));
-}
-
-function locatorAt(
-  manifest: ReaderManifest,
-  sentences: SentenceIndexEntry[],
-  spineIdx: number,
-  charOffset: number,
-): EbookLocator {
-  const sent = sentences.find((s) => charOffset >= s.start && charOffset < s.end);
-  return {
-    medium: 'ebook',
-    spineIdx,
-    charOffset,
-    sentenceId: sent?.id,
-    pct: pctFor(manifest, spineIdx, charOffset),
-  };
-}
-
-function interceptLink(
-  e: React.MouseEvent,
-  manifest: ReaderManifest | null,
-  currentSpine: number,
-  gotoChapter: (
-    s: number,
-    off: number,
-    intent: 'seek' | 'open',
-    fragment: string | undefined,
-    reason: JumpReason,
-  ) => void,
-): void {
-  const a = (e.target as Element).closest('a');
-  if (!a) return;
-  const internal = a.getAttribute('data-rp-href');
-  if (internal) {
-    e.preventDefault();
-    const [file, frag] = internal.split('#');
-    // "#fn3" (same document) or "chapter.xhtml#fn3" (cross-chapter).
-    const target = file ? manifest?.chapters.find((c) => c.href === file) : undefined;
-    const spine = target ? target.idx : file ? -1 : currentSpine;
-    if (spine >= 0) gotoChapter(spine, 0, 'seek', frag || undefined, 'link');
-  } else if ((a.getAttribute('href') ?? '').startsWith('#')) {
-    e.preventDefault();
-    const frag = (a.getAttribute('href') ?? '').slice(1);
-    if (frag) gotoChapter(currentSpine, 0, 'seek', frag, 'link');
-  }
-}
-
-/** Character offset of the element with `id` (or `name`) inside the chapter. */
-function offsetForFragment(content: HTMLElement, map: TextMap, fragment: string): number | null {
-  let el: Element | null = null;
-  try {
-    el = content.querySelector(`[id="${CSS.escape(fragment)}"], a[name="${CSS.escape(fragment)}"]`);
-  } catch {
-    el = null;
-  }
-  if (!el) return null;
-  // First text node at or after the element.
-  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
-  let node: Node | null = walker.nextNode();
-  while (node) {
-    if (el.contains(node) || el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) {
-      const off = domToOffset(map, node, 0);
-      if (off !== null) return off;
-    }
-    node = walker.nextNode();
-  }
-  return null;
-}
-
-const RTL_LANGS = new Set(['he', 'iw', 'ar', 'fa', 'ur', 'yi', 'ps', 'sd', 'ug', 'dv']);
-function isRtlLanguage(lang: string | null): boolean {
-  if (!lang) return false;
-  return RTL_LANGS.has(lang.toLowerCase().split(/[-_]/)[0]!);
-}
-
-/**
- * Whether a character offset is currently on screen.
- *
- * Asked of geometry rather than of offsets, because a two-page spread shows
- * two ranges that are not contiguous and a scroll view shows a window that no
- * offset arithmetic knows the height of. The paginated container clips, so a
- * range on another page has a rect well outside the box.
- */
-/**
- * Whether any element of the chapter runs past the foot of the page box by
- * more than a line: columns that never formed, or one element too tall to
- * fragment. A fragmented block reports the union of its fragments, all of
- * them inside the box, so only trapped content reaches below it.
- */
-function trappedContent(el: HTMLElement): boolean {
-  const box = el.getBoundingClientRect();
-  const limit = box.bottom + Math.max(12, parseFloat(getComputedStyle(el).lineHeight) || 24);
-  for (const child of el.querySelectorAll('*')) {
-    const r = child.getBoundingClientRect();
-    if (r.height > 0 && r.bottom > limit) return true;
-  }
-  return false;
-}
-
-/** Whether a point lies on the selected words, with a little slack for a finger. */
-function tapInSelection(sel: Selection, x: number, y: number): boolean {
-  if (!sel.rangeCount) return false;
-  for (const r of sel.getRangeAt(0).getClientRects())
-    if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6) return true;
-  return false;
-}
-
-/** A host's content origin as a box, for the marker arithmetic that wants one. */
-function contentOriginBox(host: HTMLElement): {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-} {
-  const o = hostOrigin(host);
-  return { ...o, right: o.left + host.scrollWidth, bottom: o.top + host.scrollHeight };
-}
-
-function spanOnScreen(
-  map: TextMap,
-  offset: number,
-  box: { left: number; right: number; top: number; bottom: number } | undefined,
-): boolean {
-  if (!box) return false;
-  const range = rangeForSpan(map, offset, offset + 1);
-  if (!range) return false;
-  const r = range.getBoundingClientRect();
-  if (r.width === 0 && r.height === 0) return false;
-  return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right;
-}
-
-/**
- * Where the voice is inside a sentence: the pace estimate, held to the
- * sentence's own span, else the sentence's start. Between sentences the
- * estimate walks the gap, which is not this sentence, so it is clamped.
- */
-function spokenOffset(cues: Cue[], cue: Cue, bookMs: number): number {
-  const at = paceOffset(cues, bookMs);
-  if (at === null) return cue.charStart;
-  return Math.min(cue.charEnd - 1, Math.max(cue.charStart, Math.round(at)));
-}
-
-/** The same box, moved down the page by `dy`: where a glide will leave it. */
-function shifted(b: DOMRect, dy: number) {
-  return { left: b.left, right: b.right, top: b.top + dy, bottom: b.bottom + dy };
-}
-
-/** Which handoff is on the page: a clear meant for an earlier one leaves a later one alone. */
-let handoffSeq = 0;
-
-function paintHandoff(map: TextMap, start: number, end: number): () => void {
-  if (!canPaint()) return () => {};
-  const r = rangeForSpan(map, start, end);
-  if (!r) return () => {};
-  const mine = ++handoffSeq;
-  paintRanges('rp-handoff', [r]);
-  let cleared = false;
-  const clear = () => {
-    if (cleared) return;
-    cleared = true;
-    setTimeout(() => {
-      if (handoffSeq === mine) paintRanges('rp-handoff', []);
-    }, 400);
-  };
-  setTimeout(clear, 12000);
-  return clear;
-}
-
-/* --------------------------------------------------------------- sheets */
-
-function ReaderSettingsSheet({
-  prefs,
-  theme,
-  sample,
-  rtl,
-  lang,
-  onChange,
-  onClose,
-}: {
-  prefs: ReaderPrefs;
-  /** The page's theme as it is drawn, 'auto' resolved. */
-  theme: ReaderTheme;
-  /** The page's own words, for the preview; none on a page with no text. */
-  sample: PreviewSample | null;
-  rtl: boolean;
-  lang: string | null;
-  onChange: (p: ReaderPrefs) => void;
-  onClose: () => void;
-}) {
-  const t = useT();
-  const f = useFormat();
-  const set = <K extends keyof ReaderPrefs>(k: K, v: ReaderPrefs[K]) =>
-    onChange({ ...prefs, [k]: v });
-  const themes: { value: ReaderPrefs['theme']; label: string }[] = [
-    { value: 'auto', label: t('reader.theme.auto') },
-    { value: 'paper', label: t('reader.theme.paper') },
-    { value: 'sepia', label: t('reader.theme.sepia') },
-    { value: 'night', label: t('reader.theme.night') },
-    { value: 'contrast', label: t('reader.theme.contrast') },
-  ];
-  return (
-    <Sheet placement="corner" title={t('reader.settings.title')} onClose={onClose}>
-      {sample && (
-        <ReadingPreview prefs={prefs} theme={theme} sample={sample} rtl={rtl} lang={lang} />
-      )}
-      <div className="rs-group" role="group" aria-label={t('reader.settings.theme')}>
-        <div className="rs-themes">
-          {themes.map((th) => (
-            <button
-              key={th.value}
-              className={`rs-swatch rs-swatch--${th.value}`}
-              aria-pressed={prefs.theme === th.value}
-              aria-label={t('reader.settings.themeLabel', { name: th.label })}
-              onClick={() => set('theme', th.value)}
-            >
-              <span className="rs-swatch__disc" aria-hidden="true">
-                Aa
-              </span>
-              <span className="rs-swatch__label">{th.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="rs-group">
-        <div className="rs-size" role="group" aria-label={t('reader.settings.textSize')}>
-          <button
-            className="rs-size__btn"
-            style={{ fontSize: 17 }}
-            aria-label={t('reader.settings.smaller')}
-            disabled={prefs.size <= SIZE_MIN}
-            onClick={() => set('size', Math.max(SIZE_MIN, prefs.size - 1))}
-          >
-            A
-          </button>
-          <span className="rs-size__value" aria-live="polite">
-            {prefs.size}
-            <small>px</small>
-          </span>
-          <button
-            className="rs-size__btn"
-            style={{ fontSize: 26 }}
-            aria-label={t('reader.settings.larger')}
-            disabled={prefs.size >= SIZE_MAX}
-            onClick={() => set('size', Math.min(SIZE_MAX, prefs.size + 1))}
-          >
-            A
-          </button>
-        </div>
-        <label className="rs-slider" htmlFor="rs-dim">
-          <IconSun size={16} style={{ opacity: 0.55 }} />
-          <input
-            id="rs-dim"
-            className="slider"
-            type="range"
-            min={0.35}
-            max={1}
-            step={0.05}
-            value={prefs.brightness}
-            aria-label={t('reader.settings.brightness')}
-            onChange={(e) => set('brightness', Number(e.target.value))}
-          />
-          <IconSun size={22} />
-        </label>
-      </div>
-
-      <div className="rs-group" role="group" aria-label={t('reader.settings.font')}>
-        <div className="rs-label">{t('reader.settings.font')}</div>
-        <div className="rs-fonts">
-          {(Object.keys(FONTS) as (keyof typeof FONTS)[]).map((k) => (
-            <button
-              key={k}
-              className="rs-font"
-              aria-pressed={prefs.font === k}
-              style={{ fontFamily: FONTS[k].stack }}
-              onClick={() => set('font', k)}
-            >
-              <span className="rs-font__sample" aria-hidden="true">
-                Aa
-              </span>
-              <span className="rs-font__name">
-                {t(FONTS[k].label)}
-                <small>{t(FONTS[k].note)}</small>
-              </span>
-              {prefs.font === k && <IconCheck size={18} />}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* How the book moves. Choosing Pages or Scroll changes what the rest
-          of this group can even mean, so what belongs to each mode is nested
-          under it rather than listed beside it - Columns used to sit under
-          the heading "Progress bar", which is neither. */}
-      <div className="rs-group">
-        <div className="rs-label">{t('reader.settings.mode')}</div>
-        <div className="segmented" role="group" aria-label={t('reader.settings.mode')}>
-          <button
-            aria-pressed={prefs.mode === 'paginated'}
-            onClick={() => set('mode', 'paginated')}
-          >
-            {t('reader.mode.paginated')}
-          </button>
-          <button aria-pressed={prefs.mode === 'scroll'} onClick={() => set('mode', 'scroll')}>
-            {t('reader.mode.scroll')}
-          </button>
-        </div>
-
-        {prefs.mode === 'paginated' ? (
-          <>
-            <div className="rs-label rs-label--sub">{t('reader.settings.columns')}</div>
-            <div className="segmented" role="group" aria-label={t('reader.settings.columns')}>
-              {(['auto', 'one', 'two'] as const).map((c) => (
-                <button
-                  key={c}
-                  aria-pressed={prefs.columns === c}
-                  onClick={() => set('columns', c)}
-                >
-                  {t(`reader.columns.${c}` as const)}
-                </button>
-              ))}
-            </div>
-
-            <div className="rs-label rs-label--sub">{t('reader.settings.pageTurn')}</div>
-            <div className="segmented" role="group" aria-label={t('reader.settings.pageTurn')}>
-              {(['slide', 'fade', 'instant'] as const).map((v) => (
-                <button
-                  key={v}
-                  aria-pressed={prefs.pageTurn === v}
-                  onClick={() => set('pageTurn', v)}
-                >
-                  {t(`reader.pageTurn.${v}` as const)}
-                </button>
-              ))}
-            </div>
-            <p className="rs-note">{t('reader.settings.pagesNote')}</p>
-          </>
-        ) : (
-          <p className="rs-note">{t('reader.settings.scrollNote')}</p>
-        )}
-      </div>
-
-      <div className="rs-group">
-        <div className="rs-label">{t('reader.settings.progressBar')}</div>
-        <div className="segmented" role="group" aria-label={t('reader.settings.progressBar')}>
-          {(['full', 'compact', 'hidden'] as const).map((v) => (
-            <button
-              key={v}
-              aria-pressed={prefs.progressBar === v}
-              onClick={() => set('progressBar', v)}
-            >
-              {t(`reader.progressBar.${v}` as const)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="rs-group">
-        <div className="rs-label">{t('reader.settings.voiceMark')}</div>
-        {/* Drawn rather than described: a page with a mark beside the line
-            being read, or with the sentence itself washed. The words are
-            on each for anyone who cannot see the drawing. */}
-        <div className="vm-tiles" role="group" aria-label={t('reader.settings.voiceMark')}>
-          {(['margin', 'wash'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              className="vm-tile"
-              aria-pressed={prefs.voiceMark === v}
-              aria-label={t(`reader.voiceMark.${v}` as const)}
-              title={t(`reader.voiceMark.${v}` as const)}
-              onClick={() => set('voiceMark', v)}
-            >
-              <VoiceMarkGlyph kind={v} />
-            </button>
-          ))}
-        </div>
-        {/* How strongly the sentence is lit - only where it is lit. */}
-        {prefs.voiceMark === 'wash' && (
-          <label className="rs-slider rs-slider--wash" htmlFor="rs-wash">
-            <span className="rs-slider__name">{t('reader.settings.washStrength')}</span>
-            <input
-              id="rs-wash"
-              className="slider"
-              type="range"
-              min={WASH_MIN}
-              max={WASH_MAX}
-              step={0.01}
-              value={prefs.washOpacity}
-              aria-label={t('reader.settings.washStrengthLabel')}
-              aria-valuetext={f.percent(prefs.washOpacity)}
-              onChange={(e) => set('washOpacity', Number(e.target.value))}
-            />
-            <span className="rs-slider__val">{f.percent(prefs.washOpacity)}</span>
-          </label>
-        )}
-      </div>
-
-      <div className="rs-group">
-        <div className="rs-label">{t('reader.settings.spacing')}</div>
-        <label className="rs-slider" htmlFor="rs-leading">
-          <span className="rs-slider__name">{t('reader.settings.lines')}</span>
-          <input
-            id="rs-leading"
-            className="slider"
-            type="range"
-            min={1.3}
-            max={2.1}
-            step={0.04}
-            value={prefs.lineHeight}
-            aria-label={t('reader.settings.lineHeight')}
-            onChange={(e) => set('lineHeight', Number(e.target.value))}
-          />
-          <span className="rs-slider__val">{prefs.lineHeight.toFixed(2)}</span>
-        </label>
-        <label className="rs-slider" htmlFor="rs-weight">
-          <span className="rs-slider__name">{t('reader.settings.weight')}</span>
-          <input
-            id="rs-weight"
-            className="slider"
-            type="range"
-            min={300}
-            max={700}
-            step={20}
-            value={prefs.weight}
-            aria-label={t('reader.settings.fontWeight')}
-            onChange={(e) => set('weight', Number(e.target.value))}
-          />
-          <span className="rs-slider__val">{prefs.weight}</span>
-        </label>
-        <div className="segmented" role="group" aria-label={t('reader.settings.margins')}>
-          {(['compact', 'normal', 'wide'] as const).map((m) => (
-            <button key={m} aria-pressed={prefs.margin === m} onClick={() => set('margin', m)}>
-              {t(`reader.margin.${m}` as const)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="rs-group">
-        <div className="rs-label">{t('reader.settings.text')}</div>
-        <div className="segmented" role="group" aria-label={t('reader.settings.alignment')}>
-          <button aria-pressed={prefs.align === 'start'} onClick={() => set('align', 'start')}>
-            {t('reader.align.start')}
-          </button>
-          <button aria-pressed={prefs.align === 'justify'} onClick={() => set('align', 'justify')}>
-            {t('reader.align.justify')}
-          </button>
-        </div>
-        <label className="rs-toggle">
-          <span>{t('reader.settings.hyphenation')}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={prefs.hyphens}
-            onChange={(e) => set('hyphens', e.target.checked)}
-          />
-        </label>
-      </div>
-    </Sheet>
-  );
-}
-
-interface SearchMatch {
-  spineIdx: number;
-  charOffset: number;
-  matchLength: number;
-  before: string;
-  match: string;
-  after: string;
-  chapterTitle: string | null;
-}
-
-/**
- * Find in book.
- *
- * The server returns each hit already split into what came before it, the hit
- * itself, and what came after, so the row can mark the words without
- * re-finding them in the excerpt - re-finding would mark the wrong occurrence
- * whenever a word appears twice inside sixty characters.
- */
-/**
- * Search, the way a launcher does it: one field near the top of the screen,
- * the matches filling in under it as the words are typed, the page dimmed
- * behind. Enter opens the first match; Escape or a tap outside puts it away.
- */
-function SearchSpotlight({
-  bookId,
-  onClose,
-  onJump,
-}: {
-  bookId: string;
-  onClose: () => void;
-  onJump: (spineIdx: number, charOffset: number, text: string) => void;
-}) {
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState<SearchMatch[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  useFocusTrap(ref, onClose);
-  useScrollLock();
-  // After the trap has moved focus into the dialog: the field is the
-  // dialog, and the words are typed into it straight away.
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-  const term = q.trim();
-
-  // Searched as it is typed, a beat after the last key: there is no button
-  // to press, and a search run on every keystroke would race itself.
-  useEffect(() => {
-    if (term.length < 2) {
-      setResults(null);
-      setFailed(false);
-      setBusy(false);
-      return;
-    }
-    let alive = true;
-    const timer = window.setTimeout(async () => {
-      setBusy(true);
-      try {
-        const res = await api<{ matches: SearchMatch[] }>(
-          `/api/books/${bookId}/search?q=${encodeURIComponent(term)}`,
-        );
-        if (!alive) return;
-        setResults(res.matches);
-        setFailed(false);
-      } catch {
-        // "No matches" and "the search did not run" are different answers,
-        // and telling them apart is the difference between trusting the
-        // book and trusting the network.
-        if (!alive) return;
-        setResults([]);
-        setFailed(true);
-      } finally {
-        if (alive) setBusy(false);
-      }
-    }, 240);
-    return () => {
-      alive = false;
-      window.clearTimeout(timer);
-    };
-  }, [term, bookId]);
-
-  return createPortal(
-    <>
-      <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />
-      <div
-        className="spot"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('reader.search.title')}
-        tabIndex={-1}
-        ref={ref}
-      >
-        <form
-          className="spot__field"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const first = results?.[0];
-            if (first) onJump(first.spineIdx, first.charOffset, first.match);
-          }}
-        >
-          <IconSearch size={20} />
-          <input
-            className="spot__input"
-            type="search"
-            placeholder={t('reader.search.placeholder')}
-            aria-label={t('reader.search.input')}
-            ref={inputRef}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            // Enter opens the first match. Said here as well as on the
-            // form: a form with no submit button does not submit itself
-            // from every keyboard.
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              const first = results?.[0];
-              if (first) onJump(first.spineIdx, first.charOffset, first.match);
-            }}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="search"
-          />
-          {busy ? (
-            <span className="spot__busy" aria-hidden="true" />
-          ) : (
-            q.length > 0 && (
-              <button
-                type="button"
-                className="spot__clear"
-                onClick={() => setQ('')}
-                aria-label={t('reader.search.clear')}
-              >
-                <IconClose size={12} />
-              </button>
-            )
-          )}
-        </form>
-        {results !== null && (
-          <div className="spot__results">
-            {results.length > 0 && (
-              <p className="search-count" role="status">
-                {results.length === 100
-                  ? t('reader.search.firstMatches', { n: 100 })
-                  : t('reader.search.matches', { n: results.length })}
-              </p>
-            )}
-            {results.length === 0 ? (
-              <p className="spot__none">
-                {failed ? t('reader.search.failed') : t('reader.search.none')}
-              </p>
-            ) : (
-              results.map((r, i) => (
-                <button
-                  key={`${r.spineIdx}-${r.charOffset}-${i}`}
-                  className="list-row search-hit"
-                  onClick={() => onJump(r.spineIdx, r.charOffset, r.match)}
-                >
-                  <span className="grow" style={{ whiteSpace: 'normal' }}>
-                    <span className="search-hit__chapter">
-                      {r.chapterTitle ?? t('common.chapterN', { n: r.spineIdx + 1 })}
-                    </span>
-                    <span className="search-hit__text">
-                      {r.before}
-                      <mark className="search-hit__mark">{r.match}</mark>
-                      {r.after}
-                    </span>
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        )}
-      </div>
-    </>,
-    document.body,
+    </main>
   );
 }

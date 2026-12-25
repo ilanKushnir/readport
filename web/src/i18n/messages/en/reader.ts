@@ -44,7 +44,7 @@ export const reader = {
 
   // Sharing a quotation
   'reader.share.text': 'Look what I read in {title}:\n\n“{quote}”\n\n{url}',
-  'reader.share.copied': 'Copied - paste it anywhere',
+  'reader.share.copied': 'Copied. Paste it anywhere',
 
   // Highlight colours, as a screen reader says them
   'reader.color.amber': 'Amber',
@@ -73,9 +73,9 @@ export const reader = {
   'reader.tandem.readingAlong': 'Reading along',
   'reader.tandem.aligning': 'Audio · aligning…',
   'reader.tandem.readAlongHint': 'Play the narration over the page you are reading',
-  'reader.tandem.notReadyHint': 'Alignment not ready - the narration cannot follow the text yet',
+  'reader.tandem.notReadyHint': 'Alignment not ready, so the narration cannot follow the text yet',
   'reader.tandem.readAlongSyncingHint':
-    'Read along from the start now - the rest of the book is still syncing',
+    'Read along from the start now. The rest of the book is still syncing',
   'reader.tandem.listenInstead': 'Listen instead',
   'reader.tandem.listenHint': 'Leave the page and switch to the audiobook at this sentence',
 
@@ -83,7 +83,7 @@ export const reader = {
   'reader.switch.notStoredOffline': 'This spot was not stored for offline switching.',
   'reader.switch.noAlignedAudio': 'No aligned audio position here.',
   'reader.switch.nearestNarration': 'Nearest aligned narration: {time}.',
-  'reader.switch.failed': 'Switching failed - server unreachable?',
+  'reader.switch.failed': 'Switching failed. Is the server reachable?',
 
   // Arriving from the player
   'reader.handoff.from': 'Continuing from your listening position',
@@ -106,9 +106,8 @@ export const reader = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Stop reading along',
   'reader.readAlong.audiobookFailed': 'The audiobook could not be loaded.',
-  'reader.readAlong.playFailed': 'This audio could not be played.',
   'reader.readAlong.formatFailed': 'This audio format could not be played by your browser.',
-  'reader.readAlong.hint': 'Reading along - tap any line to move the voice there',
+  'reader.readAlong.hint': 'Reading along. Tap any line to move the voice there',
   // The side arrows while reading along in page view
   'reader.readAlong.turnPrev': 'Previous page, read from there',
   'reader.readAlong.turnNext': 'Next page, read from there',
@@ -128,14 +127,14 @@ export const reader = {
   'reader.readAlong.sync.stopped': 'This part isn’t synced yet',
   // While the voice reads a stretch the ebook does not have
   'reader.readAlong.beyond.title': 'Only in the audiobook',
-  'reader.readAlong.beyond.middle': 'Keep listening - the text picks up again in {time}.',
+  'reader.readAlong.beyond.middle': 'Keep listening. The text picks up again in {time}.',
   'reader.readAlong.beyond.start':
     'The audiobook begins with a part the ebook doesn’t have. The text starts in {time}.',
   'reader.readAlong.beyond.end': 'The ebook ends here, but the audiobook goes on for {time}.',
   'reader.readAlong.beyond.skip': 'Skip to the text',
   'reader.readAlong.beyond.hide': 'Hide',
   'reader.readAlong.beyond.announce':
-    'The audiobook is reading a part the ebook doesn’t have. Keep listening - the text will pick up again.',
+    'The audiobook is reading a part the ebook doesn’t have. Keep listening and the text will pick up again.',
   'reader.readAlong.beyond.marker': 'The voice picks up here',
   'reader.readAlong.beyond.backHere':
     'The voice is reading a part the ebook doesn’t have. The text picks up here.',
@@ -145,14 +144,14 @@ export const reader = {
   'reader.toast.jumpThere': 'Jump there',
   'reader.toast.markMoved':
     "Landed at the words of this mark; the book's text has changed since it was made.",
-  'reader.toast.finished': 'The End - marked as finished',
+  'reader.toast.finished': 'The End. Marked as finished',
   'reader.toast.saved':
     '{kind, select, bookmark {Bookmarked} note {Note saved} other {Highlighted}}',
-  'reader.toast.couldNotSave': 'Could not save - are you offline?',
-  'reader.toast.couldNotSaveChange': 'Could not save the change - are you offline?',
-  'reader.toast.couldNotDelete': 'Could not delete - are you offline?',
+  'reader.toast.couldNotSave': 'Could not save. Are you offline?',
+  'reader.toast.couldNotSaveChange': 'Could not save the change. Are you offline?',
+  'reader.toast.couldNotDelete': 'Could not delete. Are you offline?',
   'reader.toast.bookmarkRemoved': 'Bookmark removed',
-  'reader.toast.couldNotRemoveBookmark': 'Could not remove the bookmark - are you offline?',
+  'reader.toast.couldNotRemoveBookmark': 'Could not remove the bookmark. Are you offline?',
   'reader.toast.bookmarkedPage': 'Bookmarked page {n}',
   'reader.toast.bookmarkedPassage': 'Bookmarked this passage',
   'reader.toast.openBookmarks': 'Bookmarks',
@@ -179,9 +178,9 @@ export const reader = {
   'reader.places.here': 'You are here',
   'reader.places.goLabel': 'Go to {where}. {text} {meta}',
   'reader.places.forget': 'Forget the place at {where}',
-  'reader.places.forgetFailed': 'Could not forget that place - are you offline?',
+  'reader.places.forgetFailed': 'Could not forget that place. Are you offline?',
   'reader.places.empty':
-    'Your place appears here once you have read for a minute or two. From then on a jump anywhere - a passage someone sent you, a note, a search - never loses it: one tap brings you back.',
+    'Your place appears here once you have read for a minute or two. From then on no jump elsewhere (a passage someone sent you, a note, a search) loses it: one tap brings you back.',
   'reader.places.note':
     'Looking at a passage does not move your place. Reading on there for a while keeps that place here too, until you go back to your own and read on.',
   'reader.places.back': 'Back to your place',
@@ -270,7 +269,7 @@ export const reader = {
   'reader.search.clear': 'Clear the search',
   'reader.search.firstMatches': 'First {n} matches',
   'reader.search.matches': '{n, plural, one {# match} other {# matches}}',
-  'reader.search.failed': 'Could not search - are you offline?',
+  'reader.search.failed': 'Could not search. Are you offline?',
   'reader.search.none': 'No matches.',
 
   // Note sheet

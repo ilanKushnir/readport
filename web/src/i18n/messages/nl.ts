@@ -11,13 +11,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Verwijderen',
   'common.remove': 'Weghalen',
   'common.retry': 'Opnieuw proberen',
+  'common.loadFailed': 'Dit kon nu niet worden geladen.',
   'common.back': 'Terug',
   'common.continue': 'Doorgaan',
   'common.edit': 'Bewerken',
   'common.loading': 'Wordt geladen',
   'common.dismiss': 'Negeren',
-  'common.yes': 'Ja',
-  'common.no': 'Nee',
   'common.unknown': 'Onbekend',
   'common.ebook': 'E-book',
   'common.audiobook': 'Luisterboek',
@@ -523,16 +522,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Taal ingesteld op {name}',
   'library.book.languageAuto': 'Taal volgt weer het bestand',
   'library.book.languageFailed': 'De taal kon niet worden gewijzigd.',
-  'library.pair.handoffReady':
-    'Wisselen tussen lezen en luisteren is klaar – {pct}% van de zinnen wisselt exact; de rest is bij benadering of niet beschikbaar.',
-  'library.pair.candidate':
-    'Er is een mogelijk passende editie gevonden – bekijk deze bij Koppelen.',
-  'library.pair.linkedUnaligned':
-    'Gekoppelde editie verbonden. Wisselen tussen tekst en audio is pas mogelijk als de synchronisatie is voltooid.',
-  'library.pair.unalignedNote':
-    'Nog niet gesynchroniseerd – wisselen tussen edities is pas mogelijk als de synchronisatie is voltooid.',
-  'library.pair.manualLinkNote':
-    'Kies een e-book en een luisterboek van hetzelfde werk. De synchronisatie loopt na het koppelen; wisselen tussen edities is pas daarna mogelijk.',
   'library.pair.switchUnaligned':
     'Je hebt ook {kind, select, ebook {het luisterboek} other {het e-book}}. Het gezamenlijk timen is nog niet klaar, dus wisselen begint voorlopig bij het begin.',
   'library.download.inProgress': 'Downloads bezig',
@@ -659,7 +648,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Stoppen met meelezen',
   'reader.readAlong.audiobookFailed': 'Het luisterboek kon niet worden geladen.',
-  'reader.readAlong.playFailed': 'Deze audio kon niet worden afgespeeld.',
   'reader.readAlong.formatFailed': 'Dit audioformaat kon niet worden afgespeeld door je browser.',
   'reader.readAlong.hint': 'Meelezen actief – tik op een regel om de stem daarheen te verplaatsen',
   'reader.readAlong.stillLoading': 'De vertelling wordt nog geladen.',
@@ -875,6 +863,8 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'De bladwijzer kon niet worden verwijderd.',
   'player.toast.finished': 'Uitgeluisterd – goed gedaan',
   'player.toast.playbackBlocked': 'Afspelen geblokkeerd – tik opnieuw op afspelen',
+  'player.toast.connectionLost':
+    'De verbinding is verbroken. Tik op afspelen om het opnieuw te proberen.',
   'player.handoff.startingBefore':
     '{n, plural, one {Begint # seconde voor je leespositie, zodat er niets wordt verklapt} other {Begint # seconden voor je leespositie, zodat er niets wordt verklapt}}',
   'player.handoff.fromPosition': 'Verdergaan vanaf je leespositie',
@@ -1123,13 +1113,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} gesynchroniseerd',
   'settings.overview.processing': 'Verwerking',
   'settings.overview.running': 'bezig',
-  'settings.overview.idle': 'inactief',
   'settings.overview.waiting': '{n} wachtend',
   'settings.overview.failed': '{n} mislukt',
   'settings.overview.aligningNewMatches': 'Nieuwe treffers worden gesynchroniseerd',
   'settings.overview.manual': 'Handmatig',
   'settings.overview.ready': 'Klaar',
-  'settings.overview.setUp': 'Ingesteld',
+  'settings.overview.setUp': 'Instellen',
   'settings.overview.toAlign': 'te synchroniseren',
   'settings.overview.needed': 'vereist',
   'settings.overview.unavailable': 'Niet beschikbaar',
@@ -1229,10 +1218,6 @@ const messages: Record<string, string> = {
     'Downloads gelden per titel en gebeuren gericht – te beheren op de pagina van elk boek.',
   'settings.jobs.title': 'Achtergrondactiviteit',
   'settings.jobs.none': 'Nog geen achtergrondtaken.',
-  'settings.jobs.type':
-    '{type, select, align {Synchroniseren met de tekst} model-download {Modeldownload} scan {Mediatheekscan} index-ebook {E-book indexeren} index-audio {Luisterboek indexeren} pair-scan {Zoeken naar koppels} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Klaar} failed {Mislukt} cancelled {Geannuleerd} running {Bezig} other {In wachtrij}}',
   'settings.account.title': 'Account',
   'settings.account.signedInAs': 'Aangemeld als',
   'settings.account.role':
@@ -1292,7 +1277,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Kon niet worden ingetrokken.',
   'settings.keys.namePlaceholder': 'Waarvoor is deze? bijv. Claude Code',
   'settings.keys.creating': 'Wordt aangemaakt…',
-  'settings.keys.newKey': 'Nieuwe sleutel',
   'settings.keys.connect': 'Een agent koppelen',
   'settings.keys.preparing': 'Voorbereiden…',
   'settings.keys.manualKey': 'Of maak met de hand een sleutel, voor een script',
@@ -1400,8 +1384,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'minder',
   'stats.when.more': 'meer',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Doordeweeks',
-  'stats.when.weekends': 'Weekend',
   'stats.when.split': '{weekdayPct}% van je leestijd is doordeweeks, {weekendPct}% in het weekend.',
   'stats.best.title': 'Jouw beste leesmoment',
   'stats.best.collecting':
@@ -1426,8 +1408,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Lezen',
   'stats.split.listening': 'Luisteren',
   'stats.split.words': '{n, plural, one {# woord} other {# woorden}} gelezen',
-  'stats.split.wordsUnknown':
-    'Woorden worden geteld voor boeken waarvan de server de lengte kent; dat gold deze week voor geen enkel boek.',
   'stats.split.pace': 'ongeveer {n} woorden per minuut',
   'stats.split.sitting': 'Een gemiddelde zitting duurt {time}; de langste was {longest}.',
   'stats.books.title': 'Bezig',
@@ -1449,7 +1429,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Toont de meest recente zittingen; oudere tellen nog steeds mee in de totalen.',
   'stats.strip.title': 'Jouw week',
-  'stats.strip.empty': 'Hier verschijnen je leesstatistieken.',
+  'stats.strip.sittings': '{n, plural, one {# zitting} other {# zittingen}}',
   'stats.strip.open': 'Bekijk je statistieken',
 
   // friends
@@ -1766,7 +1746,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Selecteer en kopieer de link',
   'share.sheet.native': 'Delen…',
   'share.sheet.text': '{name} deelde {title} met je via ReadPort',
-  'share.sheet.creating': 'Link wordt aangemaakt…',
   'share.sheet.failed': 'De link kon zojuist niet worden gemaakt.',
   'share.page.checking': 'Link wordt gecontroleerd…',
   'share.page.invalidTitle': 'Deze deellink is niet meer geldig',

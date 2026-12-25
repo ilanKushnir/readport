@@ -52,9 +52,6 @@
 .fbead > span {
   transform: translateY(0.5px);
 }
-.fbead--static {
-  cursor: inherit;
-}
 
 /* Here right now: a halo in the friend's colour that breathes, slowly, on
    the bead. Slow because the bead sits beside text being read; a blink

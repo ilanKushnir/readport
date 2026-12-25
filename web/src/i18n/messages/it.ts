@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Elimina',
   'common.remove': 'Rimuovi',
   'common.retry': 'Riprova',
+  'common.loadFailed': 'Impossibile caricare in questo momento.',
   'common.back': 'Indietro',
   'common.continue': 'Continua',
   'common.edit': 'Modifica',
   'common.loading': 'Caricamento',
   'common.dismiss': 'Ignora',
-  'common.yes': 'Sì',
-  'common.no': 'No',
   'common.unknown': 'Sconosciuto',
   'common.ebook': 'Ebook',
   'common.audiobook': 'Audiolibro',
@@ -515,16 +514,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Lingua impostata su {name}',
   'library.book.languageAuto': 'La lingua segue di nuovo il file',
   'library.book.languageFailed': 'Impossibile modificare la lingua.',
-  'library.pair.handoffReady':
-    'Il passaggio lettura/ascolto è pronto - il {pct}% delle frasi passa esattamente; il resto è approssimativo o non disponibile.',
-  'library.pair.candidate':
-    'È stata trovata una possibile edizione corrispondente - rivedila in Abbinamento.',
-  'library.pair.linkedUnaligned':
-    "Edizione abbinata collegata. Il passaggio tra testo e audio non è disponibile finché l'allineamento non è completo.",
-  'library.pair.unalignedNote':
-    "Non ancora allineato - il passaggio tra le edizioni non è disponibile finché l'allineamento non è completo.",
-  'library.pair.manualLinkNote':
-    "Scegli un ebook e un audiolibro della stessa opera. L'allineamento parte dopo il collegamento; il passaggio tra le edizioni non è disponibile finché l'allineamento non è completo.",
   'library.pair.switchUnaligned':
     "Possiedi anche {kind, select, ebook {l'audiolibro} other {l'ebook}}. La sincronizzazione dei due non è ancora completa, quindi per ora passare dall'uno all'altro riparte dall'inizio.",
   'library.download.inProgress': 'Download in corso',
@@ -649,7 +638,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Interrompi la lettura guidata',
   'reader.readAlong.audiobookFailed': "Non è stato possibile caricare l'audiolibro.",
-  'reader.readAlong.playFailed': 'Non è stato possibile riprodurre questo audio.',
   'reader.readAlong.formatFailed':
     'Il tuo browser non è riuscito a riprodurre questo formato audio.',
   'reader.readAlong.hint': 'Lettura guidata - tocca una riga per spostare lì la voce',
@@ -867,6 +855,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Impossibile eliminare il segnalibro.',
   'player.toast.finished': 'Finito - ben fatto',
   'player.toast.playbackBlocked': 'Riproduzione bloccata - tocca di nuovo play',
+  'player.toast.connectionLost': 'La connessione si è interrotta. Tocca play per riprovare.',
   'player.handoff.startingBefore':
     '{n, plural, one {Inizia # secondo prima della tua posizione di lettura, per non anticiparti nulla} other {Inizia # secondi prima della tua posizione di lettura, per non anticiparti nulla}}',
   'player.handoff.fromPosition': 'Ripresa dalla tua posizione di lettura',
@@ -1111,15 +1100,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} allineati',
   'settings.overview.processing': 'Elaborazione',
   'settings.overview.running': 'in corso',
-  'settings.overview.idle': 'inattivo',
   'settings.overview.waiting': '{n} in attesa',
   'settings.overview.failed': '{n} non riusciti',
   'settings.overview.aligningNewMatches': 'Allineamento delle nuove corrispondenze',
   'settings.overview.manual': 'Manuale',
   'settings.overview.ready': 'Pronto',
-  'settings.overview.setUp': 'Configurato',
+  'settings.overview.setUp': 'Configurazione',
   'settings.overview.toAlign': 'da allineare',
-  'settings.overview.needed': 'necessario',
+  'settings.overview.needed': 'necessaria',
   'settings.overview.unavailable': 'Non disponibile',
   'settings.overview.modelInstalled': 'Modello installato',
   'settings.overview.modelNotInstalled': 'Modello non ancora installato',
@@ -1217,10 +1205,6 @@ const messages: Record<string, string> = {
     'I download sono per singolo titolo ed espliciti - gestiscili dalla pagina di ogni libro.',
   'settings.jobs.title': 'Attività in background',
   'settings.jobs.none': 'Ancora nessuna attività in background.',
-  'settings.jobs.type':
-    '{type, select, align {Allinea al testo} model-download {Download del modello} scan {Scansione della biblioteca} index-ebook {Indicizza ebook} index-audio {Indicizza audiolibro} pair-scan {Cerca abbinamenti} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Completato} failed {Non riuscito} cancelled {Annullato} running {In corso} other {In coda}}',
   'settings.account.title': 'Account',
   'settings.account.signedInAs': 'Connesso come',
   'settings.account.role':
@@ -1280,7 +1264,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Impossibile revocarla.',
   'settings.keys.namePlaceholder': 'A cosa serve? es. Claude Code',
   'settings.keys.creating': 'Creazione…',
-  'settings.keys.newKey': 'Nuova chiave',
   'settings.keys.connect': 'Collega un agente',
   'settings.keys.preparing': 'Preparazione…',
   'settings.keys.manualKey': 'Oppure crea una chiave a mano, per uno script',
@@ -1386,8 +1369,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'meno',
   'stats.when.more': 'più',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Giorni feriali',
-  'stats.when.weekends': 'Weekend',
   'stats.when.split':
     'Il {weekdayPct}% della tua lettura avviene nei giorni feriali, il {weekendPct}% nel weekend.',
   'stats.best.title': 'Il tuo momento migliore per leggere',
@@ -1413,8 +1394,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Lettura',
   'stats.split.listening': 'Ascolto',
   'stats.split.words': '{n, plural, one {# parola letta} other {# parole lette}}',
-  'stats.split.wordsUnknown':
-    'Le parole vengono contate per i libri di cui il server conosce la lunghezza; nessuno di quelli di questa settimana lo era.',
   'stats.split.pace': 'circa {n} parole al minuto',
   'stats.split.sitting': 'Una sessione tipica dura {time}; la più lunga è durata {longest}.',
   'stats.books.title': 'In corso',
@@ -1436,7 +1415,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Vengono mostrate le sessioni più recenti; quelle più vecchie contano comunque nei totali.',
   'stats.strip.title': 'La tua settimana',
-  'stats.strip.empty': 'Le tue statistiche di lettura appariranno qui.',
+  'stats.strip.sittings': '{n, plural, one {# sessione} other {# sessioni}}',
   'stats.strip.open': 'Vedi le tue statistiche',
 
   // friends
@@ -1752,7 +1731,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Seleziona e copia il link',
   'share.sheet.native': 'Condividi…',
   'share.sheet.text': '{name} ha condiviso {title} con te su ReadPort',
-  'share.sheet.creating': 'Creazione del link…',
   'share.sheet.failed': 'Impossibile creare un link al momento.',
   'share.page.checking': 'Verifica del link…',
   'share.page.invalidTitle': 'Questo link di condivisione non è più valido',

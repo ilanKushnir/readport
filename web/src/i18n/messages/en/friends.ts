@@ -7,7 +7,7 @@ export const friends = {
   'friends.title': 'Friends',
   'friends.lede':
     'Everyone here already shares the library. A friend can also see where you are in a book, and put one in front of you.',
-  'friends.loadFailed': 'Could not load your friends - check the connection.',
+  'friends.loadFailed': 'Could not load your friends. Check the connection.',
 
   // A server with nobody else on it
   'friends.empty.title': 'Nobody else is here yet',
@@ -60,7 +60,7 @@ export const friends = {
   'friends.requests.nowFriends': 'You and {name} are now friends',
   'friends.requests.declined': 'Request declined',
   'friends.requests.cancelled': 'Request cancelled',
-  'friends.requests.failed': 'That did not go through - check the connection.',
+  'friends.requests.failed': 'That did not go through. Check the connection.',
 
   // People on this server
   'friends.people.title': 'People on this server',
@@ -72,7 +72,7 @@ export const friends = {
   'friends.settings.title': 'Sharing',
   'friends.settings.share': 'Share my reading progress with friends',
   'friends.settings.shareHint':
-    'Friends see which book you are in and how far along you are - never your notes, highlights or bookmarks.',
+    'Friends see which book you are in and how far along you are, but never your notes, highlights or bookmarks.',
   'friends.settings.saveFailed': 'Could not save.',
 
   // The recommend sheet on the Friends page
@@ -80,10 +80,10 @@ export const friends = {
   'friends.recommend.search': 'Search the library',
   'friends.recommend.searchLabel': 'Find a book to recommend',
   'friends.recommend.noMatch': 'Nothing matches that.',
-  'friends.recommend.moreHint': 'Showing the first {n} - type to narrow it down.',
+  'friends.recommend.moreHint': 'Showing the first {n}. Type to narrow it down.',
   'friends.recommend.change': 'Change book',
   'friends.recommend.noteLabel': 'A line to go with it',
-  'friends.recommend.notePlaceholder': 'Optional - why they might like it',
+  'friends.recommend.notePlaceholder': 'Optional: why they might like it',
   'friends.recommend.send': 'Recommend',
   'friends.recommend.sending': 'Sending…',
   'friends.recommend.sent': 'Recommended {title} to {name}',

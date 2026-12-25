@@ -261,11 +261,6 @@ export const FONTS: Record<ReaderFont, { label: MessageKey; stack: string; note:
   },
 };
 
-/** @deprecated kept for callers that only need the stack */
-export const FONT_STACKS: Record<ReaderFont, string> = Object.fromEntries(
-  Object.entries(FONTS).map(([k, v]) => [k, v.stack]),
-) as Record<ReaderFont, string>;
-
 export const MARGINS: Record<ReaderPrefs['margin'], { padding: number; measure: string }> = {
   compact: { padding: 16, measure: '44em' },
   normal: { padding: 24, measure: '38em' },

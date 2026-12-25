@@ -2,8 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { Link, useSearchParams } from 'react-router-dom';
 import { LANGUAGES, type Settings } from '@readport/shared';
 import { api, failureMessage } from '../api/client';
-import { type BookSummary, type PairDto, type ProcessingSummary } from '../lib/types';
-import { Cover, EmptyState, Sheet, useToast } from '../components/ui';
+import {
+  type BookSummary,
+  type PairBook,
+  type PairDto,
+  type ProcessingSummary,
+} from '../lib/types';
+import { Cover, EmptyState, LoadFailed, Sheet, useToast } from '../components/ui';
 import { useSession } from '../state/session';
 import { useShelves } from '../state/shelves';
 import {
@@ -373,17 +378,18 @@ export function PairsPage() {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
     const i = TABS.indexOf(tab);
-    const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!;
+    // The tabs run the way the language reads, and so do the keys.
+    const forward = e.key === (document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+    const next = TABS[(i + (forward ? 1 : TABS.length - 1)) % TABS.length]!;
     selectTab(next);
     (e.currentTarget.querySelector(`#ptab-${next}`) as HTMLElement | null)?.focus();
   };
 
-  if (error) {
+  // Nothing to show at all. Once there is, a failed reload only says so above it.
+  if (error && !pairs) {
     return (
       <main className="app-main" id="main-content" tabIndex={-1}>
-        <div className="banner banner--error" role="alert">
-          <IconAlert size={18} /> {t(error)}
-        </div>
+        <LoadFailed onRetry={() => void load()}>{t(error)}</LoadFailed>
       </main>
     );
   }
@@ -420,6 +426,7 @@ export function PairsPage() {
           )}
         </div>
       </header>
+      {error && <LoadFailed onRetry={() => void load()}>{t(error)}</LoadFailed>}
       {howOpen && (
         <section className="panel panel--soft" aria-label={t('pairs.howItWorksLabel')}>
           <PipelineDiagram />
@@ -760,30 +767,12 @@ function PairRow({
           <span className="pr__covers" aria-hidden="true">
             {pair.audio && (
               <span className="pr__slot pr__slot--audio">
-                <Cover
-                  book={{
-                    id: pair.audio.id,
-                    title: pair.audio.title,
-                    author: pair.audio.author,
-                    hasCover: true,
-                    kind: 'audio',
-                  }}
-                  className="pr__cover"
-                />
+                <Cover book={{ ...pair.audio, kind: 'audio' }} className="pr__cover" />
               </span>
             )}
             {pair.ebook && (
               <span className="pr__slot pr__slot--ebook">
-                <Cover
-                  book={{
-                    id: pair.ebook.id,
-                    title: pair.ebook.title,
-                    author: pair.ebook.author,
-                    hasCover: true,
-                    kind: 'ebook',
-                  }}
-                  className="pr__cover"
-                />
+                <Cover book={{ ...pair.ebook, kind: 'ebook' }} className="pr__cover" />
               </span>
             )}
           </span>
@@ -1231,7 +1220,7 @@ function EditionTile({
   kind,
   extra,
 }: {
-  book: { id: string; title: string; author: string | null } | null;
+  book: PairBook | null;
   kind: 'ebook' | 'audio';
   extra?: string;
 }) {
@@ -1239,12 +1228,7 @@ function EditionTile({
   return (
     <Link to={book ? `/book/${book.id}` : '/pairs'} className="edition-tile">
       <span className="edition-tile__cover">
-        {book && (
-          <Cover
-            book={{ id: book.id, title: book.title, author: book.author, hasCover: true, kind }}
-            className="edition-tile__img"
-          />
-        )}
+        {book && <Cover book={{ ...book, kind }} className="edition-tile__img" />}
       </span>
       <span className="edition-tile__body">
         <span className="edition-tile__kind">
@@ -1462,19 +1446,19 @@ function ManualLinkSheet({
 
 // -------------------------------------------------------------- coverage
 
-/** Bars fetched once per pair, shared by the row's strip and the details'. */
+/** Bars fetched once per alignment, shared by the row's strip and the details'. */
 const stripCache = new Map<string, { minute: number; confidence: number }[]>();
 
 function CoverageStrip({ pair, compact }: { pair: PairDto; compact?: boolean }) {
   const t = useT();
   const f = useFormat();
+  const key = `${pair.id}:${pair.alignment?.version}`;
   const [bars, setBars] = useState<{ minute: number; confidence: number }[] | null>(
-    () => stripCache.get(pair.id) ?? null,
+    () => stripCache.get(key) ?? null,
   );
-  const version = pair.alignment?.version;
   useEffect(() => {
     let alive = true;
-    const cached = stripCache.get(pair.id);
+    const cached = stripCache.get(key);
     if (cached) {
       setBars(cached);
       return;
@@ -1484,7 +1468,7 @@ function CoverageStrip({ pair, compact }: { pair: PairDto; compact?: boolean }) 
     )
       .then((r) => {
         const list = Array.isArray(r?.confidenceByMinute) ? r.confidenceByMinute : [];
-        stripCache.set(pair.id, list);
+        stripCache.set(key, list);
         if (alive) setBars(list);
       })
       .catch(() => {});
@@ -1492,7 +1476,7 @@ function CoverageStrip({ pair, compact }: { pair: PairDto; compact?: boolean }) 
       alive = false;
     };
     // A re-run replaces the alignment: fetch again for the new version.
-  }, [pair.id, version]);
+  }, [pair.id, key]);
   if (!bars || bars.length === 0) return null;
   const avg = bars.reduce((a, b) => a + b.confidence, 0) / bars.length;
   // One bar per audio minute makes a ten-hour book 600 bars wide. Average

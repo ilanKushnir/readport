@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bookLine, emptyServer, readingLine, type FriendsData } from './FriendsPage';
+import { bookLine } from '../friends/BookFriendsRow';
+import { type FriendsData } from '../friends/shared';
+import { emptyServer, readingLine } from './FriendsPage';
 import { friends } from '../i18n/messages/en/friends';
 
 /**

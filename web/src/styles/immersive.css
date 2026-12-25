@@ -100,6 +100,7 @@
   color: inherit;
   cursor: pointer;
   flex-shrink: 0;
+  transition: scale var(--rp-duration-quick) var(--rp-ease);
 }
 .icon-btn:hover {
   background: color-mix(in srgb, currentColor 10%, transparent);
@@ -425,17 +426,10 @@
 .reader-content ::selection {
   background: color-mix(in srgb, var(--rd-link) 28%, transparent);
 }
-.rp-highlight {
-  background: var(--rd-highlight);
-  border-radius: 2px;
-}
 .rp-handoff {
   background: var(--rd-handoff);
   border-radius: 2px;
   transition: background-color 1.2s ease;
-}
-.rp-handoff--fading {
-  background: transparent;
 }
 
 /* When this block follows the text, IT owns the clearance under the chapter -
@@ -733,7 +727,8 @@
   cursor: pointer;
   transition:
     background-color var(--rp-duration-quick) var(--rp-ease),
-    color var(--rp-duration-quick) var(--rp-ease);
+    color var(--rp-duration-quick) var(--rp-ease),
+    scale var(--rp-duration-quick) var(--rp-ease);
 }
 .tandem-btn:hover:not(:disabled) {
   background: color-mix(in srgb, var(--rd-link) 14%, var(--rd-bg));
@@ -1040,8 +1035,10 @@
   background: var(--swatch);
   transition: transform var(--rp-duration-quick) var(--rp-ease);
 }
-.swatch:hover::before {
-  transform: scale(1.12);
+@media (hover: hover) {
+  .swatch:hover::before {
+    transform: scale(1.12);
+  }
 }
 .swatch[aria-pressed='true']::before {
   border-color: currentColor;
@@ -1911,11 +1908,14 @@
   box-shadow: var(--rp-shadow-1);
   transition:
     transform var(--rp-duration-quick) var(--rp-ease),
-    box-shadow var(--rp-duration-quick) var(--rp-ease);
+    box-shadow var(--rp-duration-quick) var(--rp-ease),
+    scale var(--rp-duration-quick) var(--rp-ease);
 }
-.tandem-pill:hover:not(:disabled) {
-  box-shadow: var(--rp-shadow-2);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .tandem-pill:hover:not(:disabled) {
+    box-shadow: var(--rp-shadow-2);
+    transform: translateY(-1px);
+  }
 }
 .tandem-pill:disabled {
   opacity: 0.6;
@@ -1972,10 +1972,12 @@
 .player-main > * {
   flex-shrink: 0;
 }
-/* The cover is the only thing that gives way when height is short. */
+/* The cover is the only thing that gives way when height is short: its box
+   shrinks, and the cover inside keeps its shape at whatever height is left. */
 .player-main > .player-coverwrap {
-  flex: 0 1 auto;
+  flex: 0 1 34dvh;
   min-height: 0;
+  align-items: center;
 }
 .player-scrub__bookmarks {
   position: absolute;
@@ -2059,8 +2061,8 @@
   opacity: 1;
 }
 .player-cover {
-  max-width: min(62vw, 320px);
-  max-height: 34dvh;
+  max-width: 100%;
+  max-height: 100%;
   width: auto;
   height: auto;
   border-radius: 14px;
@@ -2083,11 +2085,16 @@
      selector outweighs it regardless of stylesheet order, keeping the hero
      cover in flow below the top bar. */
   aspect-ratio: 2/3;
-  width: min(48vw, 26dvh, 240px);
+  width: auto;
+  height: 100%;
   position: relative;
   inset: auto;
   overflow: hidden;
   flex-shrink: 0;
+  /* Its height is what the screen leaves it, so its own width - not that of
+     the box around it - is what the label on it is sized by. */
+  container-type: inline-size;
+  padding: clamp(6px, 9cqw, 44px) clamp(4px, 5cqw, 22px);
 }
 .player-titles {
   text-align: center;
@@ -2183,10 +2190,23 @@
   box-shadow: 0 0 0 2px var(--rp-bg);
 }
 
-@media (max-height: 620px) {
-  .player-cover,
-  .player-page .player-cover--book {
-    width: min(30vw, 160px);
+/* The five transport buttons need 316px; the smallest phones have 288. */
+@media (max-width: 359px) {
+  .player-controls .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .play-btn {
+    width: 68px;
+    height: 68px;
+  }
+  .player-secondary {
+    gap: 4px;
+  }
+  .player-secondary .chip {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 13px;
   }
 }
 
@@ -2274,10 +2294,14 @@
   background: var(--rd-link);
   color: var(--rd-bg);
   cursor: pointer;
-  transition: transform var(--rp-duration-quick) var(--rp-ease);
+  transition:
+    transform var(--rp-duration-quick) var(--rp-ease),
+    scale var(--rp-duration-quick) var(--rp-ease);
 }
-.readalong__play:hover:not(:disabled) {
-  transform: scale(1.05);
+@media (hover: hover) {
+  .readalong__play:hover:not(:disabled) {
+    transform: scale(1.05);
+  }
 }
 .readalong__play:disabled {
   opacity: 0.45;
@@ -2485,6 +2509,26 @@
   color: var(--rd-link);
   border-color: color-mix(in srgb, var(--rd-text) 25%, transparent);
 }
+/* A chapter that did not arrive: over the last one's text, which has nothing
+   to do with where the reader now is. */
+.reader-failed {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  text-align: center;
+  color: var(--rd-text);
+  background: var(--rd-bg);
+}
+.reader-failed .btn--secondary {
+  color: var(--rd-link);
+  border-color: color-mix(in srgb, var(--rd-text) 25%, transparent);
+}
 /* The focus ring likewise: the app's ember is invisible on the night ground. */
 .reader-page :focus-visible {
   outline-color: var(--rd-link);
@@ -2570,7 +2614,6 @@
   /* A missed grab on a scrubber seeks instead of dragging, which loses your
      place - so the bar itself is the target, not just the thumb. */
   .reader-slider,
-  .player-scrubber,
   input[type='range'] {
     min-height: 44px;
   }

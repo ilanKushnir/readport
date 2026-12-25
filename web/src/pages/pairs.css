@@ -562,6 +562,8 @@
   margin-top: 0;
 }
 .queue--quiet .queue__lede {
+  /* Beside its dot at any width; the button drops under it when they do not fit. */
+  flex: 1 1 200px;
   margin: 0;
 }
 .queue--quiet .queue__toggle {

@@ -32,7 +32,7 @@ export const notes = {
     '{kind, select, note {Open note in {title}} highlight {Open highlight in {title}} bookmark {Open bookmark in {title}} other {Open mark in {title}}}',
   'notes.bookmarkedPage': 'Bookmarked page',
   'notes.markedPassage': 'Marked passage',
-  'notes.deleteFailed': 'Could not delete - are you offline?',
+  'notes.deleteFailed': 'Could not delete. Are you offline?',
   'notes.openInBook': 'Open in book',
   // Where in the book a mark sits: the chapter, then how far in.
   'notes.where': '{chapter} · {pct}',
@@ -124,7 +124,7 @@ export const notes = {
   // One line saying what will come out: "12 highlights, 2 notes, 1 bookmark · only plum and sky".
   'notes.export.summary': '{counts} · {scope}',
   'notes.export.summary.colours': 'only {list}',
-  'notes.export.nothing': 'Nothing to export - tick at least one kind of mark.',
+  'notes.export.nothing': 'Nothing to export. Tick at least one kind of mark.',
   'notes.export.go': 'Export',
   'notes.export.apply': 'Apply',
 

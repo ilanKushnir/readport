@@ -1,5 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { api, isUnauthorized, setUnauthorizedHandler } from '../api/client';
+import { timeoutSignal } from '../lib/timeout';
+import { forgetAccount } from './account';
 import {
   claimMarkChanges,
   purgeMarkChanges,
@@ -7,7 +17,6 @@ import {
   settleMarkChanges,
 } from '../marks/outbox';
 import { purgeOfflineData } from '../offline/downloads';
-import { idbClear, STORES } from '../progress/idb';
 import {
   claimProgressQueue,
   flushPending,
@@ -52,6 +61,7 @@ interface SessionCtx {
   joinRequests: number;
   refresh: () => Promise<void>;
   setUser: (u: User | null) => void;
+  /** Rejects, still signed in, when the server could not be told. */
   logout: () => Promise<void>;
 }
 
@@ -80,10 +90,6 @@ export const useSession = () => useContext(Ctx);
  * the service worker to fall back to the offline copy.
  */
 const SESSION_CHECK_TIMEOUT_MS = 10_000;
-const sessionCheckSignal = (): AbortSignal | undefined =>
-  typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS)
-    : undefined;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -95,6 +101,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [whatsNewSeen, setWhatsNewSeen] = useState<string | null | undefined>(undefined);
   const [friendsAttention, setFriendsAttention] = useState(0);
   const [joinRequests, setJoinRequests] = useState(0);
+
+  /** Whose the page's memory is. Behind a sign-in proxy it can change with nobody having signed out. */
+  const userId = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -108,7 +117,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         friendRequests?: number;
         recommendations?: number;
         joinRequests?: number;
-      }>('/api/auth/me', { signal: sessionCheckSignal() });
+      }>('/api/auth/me', { signal: timeoutSignal(SESSION_CHECK_TIMEOUT_MS) });
       // Before anything can be delivered: queued checkpoints belong to the
       // account that recorded them. The same person keeps a backlog written
       // while their session was expired; a different person starts empty.
@@ -116,6 +125,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Marks made on this device and not yet delivered go by the same rule.
       await claimMarkChanges(me.user.id).catch(() => {});
       scheduleMarkDelivery();
+      if (userId.current !== null && userId.current !== me.user.id) forgetAccount();
+      userId.current = me.user.id;
       setUser(me.user);
       setVia(me.via ?? 'session');
       // Default true: an older server does not send it, and offering to "add
@@ -139,6 +150,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // survive: they are the reader's own writes, and signing back in
         // delivers them.
         await purgeOfflineData().catch(() => {});
+        forgetAccount();
         // Delivery stops here: the queue stays for its owner, but this page
         // has nobody signed in to deliver it for, and the browser's cookie
         // may soon belong to someone else.
@@ -178,6 +190,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const invalidate = async () => {
       await purgeOfflineData().catch(() => {});
+      forgetAccount();
       releaseProgressSession();
       setUser(null);
       setPhase('login');
@@ -189,8 +202,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // The service worker found this device's cached books belonged to a
       // different account and deleted them. Nothing is wrong, but the registry
       // still lists them as available offline, and a book that claims to be
-      // downloaded and is not is worse than one that never claimed it.
-      if (msg?.type === 'rp-offline-purged') void idbClear(STORES.downloads).catch(() => {});
+      // downloaded and is not is worse than one that never claimed it. A
+      // download still running is stopped too: half its files just went.
+      if (msg?.type === 'rp-offline-purged') void purgeOfflineData().catch(() => {});
     };
     navigator.serviceWorker?.addEventListener('message', onSwMessage);
     return () => {
@@ -200,23 +214,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Best-effort: deliver any queued progress and marks before the
+    // session dies.
+    await flushPending().catch(() => {});
+    await settleMarkChanges().catch(() => {});
     try {
-      // Best-effort: deliver any queued progress and marks before the
-      // session dies.
-      await flushPending().catch(() => {});
-      await settleMarkChanges().catch(() => {});
       await api('/api/auth/logout', { method: 'POST' });
-    } finally {
-      // Logout removes this browser's offline book content and per-user
-      // state; a fresh login re-downloads what is wanted (docs/security.md).
-      // The queue goes too - but only here, after the flush above had its
-      // chance, because signing out is a deliberate "leave nothing behind".
-      await purgeOfflineData().catch(() => {});
-      await purgeProgressQueue().catch(() => {});
-      await purgeMarkChanges().catch(() => {});
-      setUser(null);
-      setPhase('login');
+    } catch (err) {
+      // Not reached, so the session is still open on the server. Showing the
+      // login screen anyway would tell somebody on a shared device they had
+      // left, and throw away what they had not sent yet. A 401 is the other
+      // case: the session was over already.
+      if (!isUnauthorized(err)) throw err;
     }
+    // Logout removes this browser's offline book content and per-user
+    // state; a fresh login re-downloads what is wanted (docs/security.md).
+    // The queue goes too - but only here, after the flush above had its
+    // chance, because signing out is a deliberate "leave nothing behind".
+    await purgeOfflineData().catch(() => {});
+    await purgeProgressQueue().catch(() => {});
+    await purgeMarkChanges().catch(() => {});
+    forgetAccount();
+    setUser(null);
+    setPhase('login');
   }, []);
 
   // Connectivity came back while the app was running in offline mode: pick

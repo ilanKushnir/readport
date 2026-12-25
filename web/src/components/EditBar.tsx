@@ -125,7 +125,10 @@ export function EditBar({
         onClick: () =>
           void inParts(gone, (bookIds) =>
             api(`/api/shelves/${shelf.id}/books`, { method: 'POST', body: { bookIds } }),
-          ).then(() => onChanged('shelved', gone)),
+          ).then(
+            () => onChanged('shelved', gone),
+            (err) => toast.show(failureMessage(err, t('shell.addTo.saveFailed'), t)),
+          ),
       });
       onChanged('removed', ids);
     });
@@ -344,10 +347,12 @@ function AddManySheet({
     e.preventDefault();
     const wanted = name.trim();
     if (!wanted || busy) return;
+    setBusy('new');
     try {
       const shelf = await createShelf(wanted);
       await toShelf(shelf);
     } catch (err) {
+      setBusy(null);
       toast.show(
         (err as Error).message.includes('shelf-name-taken')
           ? t('shell.shelves.nameTaken')

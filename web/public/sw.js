@@ -176,6 +176,22 @@ const TRACK_RE = /^\/api\/books\/[^/]+\/track\/\d+$/;
 // from cache offline but refreshed whenever the network is there.
 const DETAIL_RE = /^\/api\/books\/[^/]+(\/annotations)?$/;
 
+/**
+ * The network, given up on when it does not begin to answer - but only for
+ * something this device has a copy of. A connection that hangs is no better
+ * than none, and without this a downloaded book would not open on one.
+ */
+async function fetchUnlessStalled(req) {
+  if (!(await caches.match(req, { cacheName: OFFLINE_CACHE, ignoreVary: true }))) return fetch(req);
+  const stalled = new AbortController();
+  const timer = setTimeout(() => stalled.abort(), 5000);
+  try {
+    return await fetch(req, { signal: stalled.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -217,7 +233,7 @@ self.addEventListener('fetch', (event) => {
   // open app discover the revocation and purge.
   if (DETAIL_RE.test(url.pathname)) {
     event.respondWith(
-      fetch(req)
+      fetchUnlessStalled(req)
         .then(async (res) => {
           if (res.ok) {
             const type = res.headers.get('content-type') || '';
@@ -256,12 +272,22 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/books/')) {
     event.respondWith(
       caches.match(req, { cacheName: OFFLINE_CACHE, ignoreVary: true }).then(async (hit) => {
-        // Consulted even on a miss: the first request of a download claims
-        // the still-empty cache for the account making it, so its own
-        // content is never later mistaken for someone else's.
         const allowed = await allowCachedPrivate();
-        if (!hit || !allowed) return fetch(req);
-        return hit;
+        if (hit && allowed) return hit;
+        return fetch(req).catch(async (err) => {
+          // A package keeps the cover without the version the app asks for
+          // it by; with no network, the cover it has is the right one.
+          const cover =
+            allowed &&
+            url.pathname.endsWith('/cover') &&
+            (await caches.match(req, {
+              cacheName: OFFLINE_CACHE,
+              ignoreVary: true,
+              ignoreSearch: true,
+            }));
+          if (cover) return cover;
+          throw err;
+        });
       }),
     );
     return;

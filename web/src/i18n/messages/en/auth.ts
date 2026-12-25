@@ -34,13 +34,13 @@ export const auth = {
   'auth.join.checking': 'Checking your invitation…',
   'auth.join.unreachableTitle': 'Could not check this invitation',
   'auth.join.unreachableLede':
-    'The server did not answer. Your link is probably fine - try again in a moment.',
+    'The server did not answer. Your link is probably fine, so try again in a moment.',
   'auth.join.expiredTitle': 'This link has expired',
   'auth.join.expiredLede':
     'Invitations are single-use and time-limited. Ask whoever invited you for a fresh link.',
   'auth.join.title': "You're invited",
   'auth.join.emailNote':
-    'Your account will carry {email} - you can sign in with it, or with your username.',
+    'Your account will carry {email}. You can sign in with it, or with your username.',
   'auth.join.invitedBy':
     '{name} invited you to join as {role, select, admin {an admin} curator {a curator} reader {a reader} other {a member}}.',
   'auth.join.invited':
@@ -49,7 +49,7 @@ export const auth = {
   'auth.join.roleBlurb.curator':
     'Confirms and dismisses pairs, starts alignments, watches the queue.',
   'auth.join.roleBlurb.reader': 'Reads and listens; own progress, bookmarks and downloads.',
-  'auth.join.usernameTaken': 'That username is taken - pick another.',
+  'auth.join.usernameTaken': 'That username is taken. Pick another.',
   'auth.join.inviteInvalid': 'This invitation is no longer valid.',
   'auth.join.createFailed': 'Could not create the account. Is the server reachable?',
   'auth.join.creating': 'Creating…',
@@ -73,7 +73,7 @@ export const auth = {
     'This server was started with RP_SETUP_TOKEN set, so setup asks for it.',
   'auth.setup.welcome.getStarted': 'Get started',
   'auth.setup.welcome.badToken': 'That token does not match the one in the server log.',
-  'auth.setup.welcome.tooManyAttempts': 'Too many attempts - wait a few minutes.',
+  'auth.setup.welcome.tooManyAttempts': 'Too many attempts. Wait a few minutes.',
   'auth.setup.welcome.verifyFailed': 'Could not verify the token. Is the server reachable?',
 
   // Admin account step
@@ -106,7 +106,7 @@ export const auth = {
   'auth.setup.ready.noneYet': 'None yet',
   'auth.setup.ready.inAppVolume': 'Inside the app data volume',
   'auth.setup.ready.alignerInstalled': 'The alignment model is already on this server.',
-  'auth.setup.ready.alignerDownloading': 'The alignment model is downloading - {pct}.',
+  'auth.setup.ready.alignerDownloading': 'The alignment model is downloading: {pct}.',
   'auth.setup.ready.downloadAligner': 'Download the alignment model when I finish ({size})',
   'auth.setup.ready.alignerLicence': 'Licensed for personal use, not for a paid service.',
   'auth.setup.ready.lastDownloadFailed': 'The last download attempt failed: {error}',
@@ -119,7 +119,7 @@ export const auth = {
   'auth.setup.ready.runAgain': 'Run again',
   'auth.setup.ready.finish': 'Finish setup',
   'auth.setup.ready.settingUp': 'Setting up…',
-  'auth.setup.ready.alreadyConfigured': 'This server was already set up - reload to sign in.',
+  'auth.setup.ready.alreadyConfigured': 'This server was already set up. Reload to sign in.',
   'auth.setup.ready.failed': 'Setup failed. Is the server reachable?',
 
   // Server self-check list (the check labels and details come from the server)
@@ -132,22 +132,22 @@ export const auth = {
   // After Finish: the first scan and the model download, live
   'auth.setup.init.allSet': 'All set',
   'auth.setup.init.readingShelves': 'Reading your shelves',
-  'auth.setup.init.noFolders': 'No folders yet - add them any time under Settings → Libraries.',
+  'auth.setup.init.noFolders': 'No folders yet. Add them any time under Settings → Libraries.',
   'auth.setup.init.doneAligning':
-    '{books, plural, one {# title is in.} other {# titles are in.}} {n, plural, one {# book is being timed} other {# books are being timed}} against their audio in the background - that takes a few minutes each, and reading and listening work now regardless.',
+    '{books, plural, one {# title is in.} other {# titles are in.}} {n, plural, one {# book is being timed} other {# books are being timed}} against their audio in the background. That takes a few minutes each, and reading and listening work now regardless.',
   'auth.setup.init.donePairing':
     '{books, plural, one {# title is in.} other {# titles are in.}} Pairing suggestions appear once indexing settles; confirm them on the Pairing page.',
   'auth.setup.init.scanning':
-    'Scanning folders and indexing what they hold. {books, plural, one {# title} other {# titles}} so far{indexing, plural, =0 {} other {, # being indexed}}. You can go in now - it keeps running.',
+    'Scanning folders and indexing what they hold. {books, plural, one {# title} other {# titles}} so far{indexing, plural, =0 {} other {, # being indexed}}. You can go in now. It keeps running.',
   'auth.setup.init.downloadNotStarted':
-    'The download could not be started. Fetch the model under Settings → Alignment - everything else is set up.',
+    'The download could not be started. Fetch the model under Settings → Alignment. Everything else is set up.',
   'auth.setup.init.alignerHeading': 'Alignment model',
-  'auth.setup.init.alignerInstalled': 'Installed - your books can be aligned now.',
+  'auth.setup.init.alignerInstalled': 'Installed. Your books can be aligned now.',
   'auth.setup.init.queued': 'Queued…',
   'auth.setup.init.starting': 'Starting…',
-  'auth.setup.init.downloading': '{status} - it keeps downloading while you use ReadPort.',
+  'auth.setup.init.downloading': '{status}. It keeps downloading while you use ReadPort.',
   'auth.setup.init.downloadFailed': 'Download failed: {error}. Retry under Settings → Alignment.',
-  'auth.setup.init.queuedWatch': 'Queued - watch it under Settings → Alignment.',
+  'auth.setup.init.queuedWatch': 'Queued. Watch it under Settings → Alignment.',
   'auth.setup.init.inviteSomeone': 'Invite someone',
   'auth.setup.init.openLibrary': 'Open the library',
 } as const;

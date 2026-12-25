@@ -9,7 +9,9 @@ import {
 } from '@readport/shared';
 import { api, ApiError, failureMessage } from '../api/client';
 import { useSession } from '../state/session';
-import { useToast } from '../components/ui';
+import { useSignOut } from '../state/useSignOut';
+import { copyText } from '../lib/clipboard';
+import { LoadFailed, useToast } from '../components/ui';
 import {
   IconAlert,
   IconCheck,
@@ -18,7 +20,8 @@ import {
   IconTrash,
   ReadPortMark,
 } from '../components/icons';
-import { useI18n, useT, type TranslateFn } from '../i18n';
+import { useI18n, useT } from '../i18n';
+import { stateLabel, typeLabel } from '../components/Processing';
 import { useFormat } from '../i18n/useFormat';
 import { type MessageKey } from '../i18n/messages/en';
 import { storageEstimate } from '../offline/downloads';
@@ -66,20 +69,9 @@ interface SettingsResponse {
   precedence: string;
 }
 
-/**
- * A job type as words. The server's known types have a name of their own; a
- * type this build has not heard of reads as itself, with its dashes spaced
- * out, rather than as a blank.
- */
-function jobTypeName(t: TranslateFn, type: string): string {
-  const named = t('settings.jobs.type', { type });
-  if (named !== type) return named;
-  const words = type.replace(/[-_]/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export function SettingsPage() {
-  const { user, via, hasPassword, logout } = useSession();
+  const { user, via, hasPassword } = useSession();
+  const signOut = useSignOut();
   const t = useT();
   const f = useFormat();
   const { locales, chosen, setLocale } = useI18n();
@@ -266,10 +258,8 @@ export function SettingsPage() {
           <DashCard
             to="/pairs"
             label={t('settings.overview.processing')}
-            value={stats.jobsRunning > 0 ? f.number(stats.jobsRunning) : '-'}
-            unit={
-              stats.jobsRunning > 0 ? t('settings.overview.running') : t('settings.overview.idle')
-            }
+            value={f.number(stats.jobsRunning)}
+            unit={t('settings.overview.running')}
             detail={
               stats.jobsQueued > 0
                 ? t('settings.overview.waiting', { n: stats.jobsQueued })
@@ -445,7 +435,7 @@ export function SettingsPage() {
                   <IconCheck size={15} style={{ opacity: j.state === 'done' ? 1 : 0.4 }} />
                 )}
                 <span className="grow" style={{ whiteSpace: 'normal' }}>
-                  <span style={{ fontWeight: 600 }}>{jobTypeName(t, j.type)}</span>
+                  <span style={{ fontWeight: 600 }}>{typeLabel(j.type, t)}</span>
                   {j.detail ? (
                     <>
                       {' - '}
@@ -461,7 +451,7 @@ export function SettingsPage() {
                   ) : null}
                 </span>
                 <span className="soft">
-                  {t('settings.jobs.state', { state: j.state })} · {f.date(j.createdAt)}
+                  {stateLabel(j.state, t)} · {f.date(j.createdAt)}
                 </span>
               </div>
             ))}
@@ -493,13 +483,21 @@ export function SettingsPage() {
             {t('settings.account.proxySignOut', { app: t('common.appName') })}
           </p>
         ) : (
-          <button className="btn btn--secondary" onClick={() => void logout()}>
+          <button className="btn btn--secondary" onClick={signOut}>
             {t('settings.account.signOut')}
           </button>
         )}
       </section>
 
-      {isAdmin && <PublicAddressSection settings={s} onDraft={set} />}
+      {isAdmin && (
+        <PublicAddressSection
+          settings={s}
+          onDraft={set}
+          dirty={draft.publicUrl !== undefined}
+          saving={saving}
+          onCommit={() => void save()}
+        />
+      )}
       {isAdmin && <ConnectedAppsSection key={JSON.stringify(s.apps)} initial={s.apps} />}
 
       <ApiKeysSection />
@@ -542,9 +540,15 @@ export function SettingsPage() {
 function PublicAddressSection({
   settings,
   onDraft,
+  dirty,
+  saving,
+  onCommit,
 }: {
   settings: Settings;
   onDraft: (k: 'publicUrl', v: string) => void;
+  dirty: boolean;
+  saving: boolean;
+  onCommit: () => void;
 }) {
   const t = useT();
   const value = settings.publicUrl ?? '';
@@ -579,6 +583,7 @@ function PublicAddressSection({
               : t('settings.sharing.usedHint')}
         </span>
       </div>
+      {dirty && <SaveChanges saving={saving} onCommit={onCommit} />}
     </section>
   );
 }
@@ -601,6 +606,7 @@ function ApiKeysSection() {
   const f = useFormat();
   const toast = useToast();
   const [keys, setKeys] = useState<ApiKeyDto[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState<PendingConnectDto[]>([]);
   const [name, setName] = useState('');
   const [fresh, setFresh] = useState<string | null>(null);
@@ -612,8 +618,9 @@ function ApiKeysSection() {
       const res = await api<{ keys: ApiKeyDto[]; pending?: PendingConnectDto[] }>('/api/keys');
       setKeys(res.keys);
       setPending(res.pending ?? []);
+      setFailed(false);
     } catch {
-      setKeys([]);
+      setFailed(true);
     }
   }, []);
   useEffect(() => {
@@ -677,10 +684,7 @@ function ApiKeysSection() {
   };
 
   const copy = (text: string, done: MessageKey) => {
-    void navigator.clipboard?.writeText(text).then(
-      () => toast.show(t(done)),
-      () => toast.show(t('settings.keys.copyFailed')),
-    );
+    void copyText(text).then((ok) => toast.show(t(ok ? done : 'settings.keys.copyFailed')));
   };
 
   const cancel = (id: string) => {
@@ -756,6 +760,8 @@ function ApiKeysSection() {
           </button>
         </div>
       )}
+
+      {failed && <LoadFailed onRetry={() => void load()}>{t('common.loadFailed')}</LoadFailed>}
 
       {((keys && keys.length > 0) || waiting.length > 0) && (
         <ul className="keylist">
@@ -1468,13 +1474,17 @@ function AlignmentSection({
         />
         <span className="hint">{t('settings.alignment.fallbackHint')}</span>
       </div>
-      {dirty && (
-        <button className="btn" onClick={onCommit} disabled={saving}>
-          <IconCheck size={16} />{' '}
-          {saving ? t('common.saving') : t('settings.alignment.saveChanges')}
-        </button>
-      )}
+      {dirty && <SaveChanges saving={saving} onCommit={onCommit} />}
     </section>
+  );
+}
+
+function SaveChanges({ saving, onCommit }: { saving: boolean; onCommit: () => void }) {
+  const t = useT();
+  return (
+    <button className="btn" onClick={onCommit} disabled={saving}>
+      <IconCheck size={16} /> {saving ? t('common.saving') : t('settings.alignment.saveChanges')}
+    </button>
   );
 }
 

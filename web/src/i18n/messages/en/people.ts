@@ -58,12 +58,12 @@ export const people = {
     '{name} has let you in to read “{title}” on ReadPort.\n\nCreate your account here:\n{url}\n\nThe link works until {date}. If it doesn’t open, enter this code on the ReadPort sign-in page: {code}',
   // Fields the add, invite and manage sheets share
   'people.form.email': 'Email',
-  'people.form.emailHint': 'Optional - they can sign in with it instead of their username.',
+  'people.form.emailHint': 'Optional. They can sign in with it instead of their username.',
   'people.form.language': 'Language',
   'people.form.languageDevice': 'Their device’s language',
   'people.form.languageHint':
     'ReadPort opens in this language for them. They can change it any time.',
-  'people.invite.emailHint': 'Optional - the account will carry it, and Email fills it in for you.',
+  'people.invite.emailHint': 'Optional. The account will carry it, and Email fills it in for you.',
   'people.manage.languageHint':
     'ReadPort switches to it the next time they open it. They can change it any time.',
   'people.form.displayName': 'Display name',
@@ -81,7 +81,7 @@ export const people = {
   'people.add.failed': 'Could not add the account.',
   // Invite by link
   'people.invite.whoFor': 'Who is it for?',
-  'people.invite.namePlaceholder': 'Optional - shown on the invite',
+  'people.invite.namePlaceholder': 'Optional: shown on the invite',
   'people.invite.saveCopiesHint':
     'Downloads the original file to their device, to keep. Reading and offline use do not need this.',
   'people.invite.validFor': 'Valid for',
@@ -122,7 +122,7 @@ export const people = {
   // The server's error codes, in words
   'people.error.usernameTaken': 'That username is already taken.',
   'people.error.emailTaken': 'Another account already uses that email address.',
-  'people.error.lastAdmin': 'This is the last active admin - promote someone else first.',
+  'people.error.lastAdmin': 'This is the last active admin. Promote someone else first.',
   'people.error.selfLockout': 'You cannot remove your own admin access.',
   'people.error.proxyManaged':
     'This account signs in through the reverse proxy; there is no local password.',
@@ -135,16 +135,16 @@ export const people = {
   'people.joinRequests.when': 'Asked {when}',
   'people.joinRequests.approve': 'Approve',
   'people.joinRequests.decline': 'Decline',
-  'people.joinRequests.approved': 'Approved - now send them the link',
-  'people.joinRequests.waiting': 'Approved - not signed up yet',
+  'people.joinRequests.approved': 'Approved. Now send them the link',
+  'people.joinRequests.waiting': 'Approved, not signed up yet',
   'people.joinRequests.linkUntil': 'link works until {date}',
   'people.joinRequests.sendLink': 'Send the link',
   'people.joinRequests.approveTitle': 'Let {name} in',
   'people.joinRequests.approveLede':
-    'They get a reader’s account under {email}. Then send them the link - by email, in a message, or read them the code.',
+    'They get a reader’s account under {email}. Then send them the link by email or in a message, or read them the code.',
   'people.joinRequests.languageHint':
     'Their sign-up page, the invitation and ReadPort itself will be in this language. It starts as the one they asked in.',
   'people.joinRequests.approveConfirm': 'Approve and get the link',
   'people.joinRequests.declined': 'Request declined',
-  'people.joinRequests.failed': 'That did not go through - check the connection.',
+  'people.joinRequests.failed': 'That did not go through. Check the connection.',
 } as const;

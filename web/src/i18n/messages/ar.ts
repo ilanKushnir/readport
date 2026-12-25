@@ -11,13 +11,12 @@ const messages: Record<string, string> = {
   'common.delete': 'حذف',
   'common.remove': 'إزالة',
   'common.retry': 'إعادة المحاولة',
+  'common.loadFailed': 'تعذّر تحميل هذا الآن.',
   'common.back': 'رجوع',
   'common.continue': 'متابعة',
   'common.edit': 'تعديل',
   'common.loading': 'جارٍ التحميل',
   'common.dismiss': 'تجاهل',
-  'common.yes': 'نعم',
-  'common.no': 'لا',
   'common.unknown': 'غير معروف',
   'common.ebook': 'كتاب إلكتروني',
   'common.audiobook': 'كتاب صوتي',
@@ -524,15 +523,6 @@ const messages: Record<string, string> = {
   'library.book.languageAuto': 'اللغة تتبع الملف مرة أخرى',
   'library.book.languageFailed': 'تعذّر تغيير اللغة.',
 
-  'library.pair.handoffReady':
-    'تسليم القراءة/الاستماع جاهز - {pct}٪ من الجمل تنتقل بدقة؛ الباقي تقريبي أو غير متاح.',
-  'library.pair.candidate': 'تم العثور على نسخة مطابقة محتملة - يُرجى مراجعتها في صفحة الإقران.',
-  'library.pair.linkedUnaligned':
-    'تم ربط النسخة المقترنة. التبديل بين النص والصوت غير متاح حتى تكتمل المزامنة.',
-  'library.pair.unalignedNote':
-    'لم تتم المزامنة بعد - التبديل بين النسختين غير متاح حتى تكتمل المزامنة.',
-  'library.pair.manualLinkNote':
-    'اختر كتابًا إلكترونيًا وكتابًا صوتيًا لنفس العمل. تعمل المزامنة بعد الربط؛ التبديل بين النسختين غير متاح حتى تكتمل.',
   'library.pair.switchUnaligned':
     'تمتلك أيضًا {kind, select, ebook {الكتاب الصوتي} other {الكتاب الإلكتروني}}. لم ينتهِ توقيت الاثنين معًا بعد، لذا سينتقل التبديل بينهما إلى البداية في الوقت الحالي.',
   'library.download.inProgress': 'تنزيلات قيد التقدم',
@@ -667,7 +657,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'إيقاف القراءة مع السرد',
   'reader.readAlong.audiobookFailed': 'تعذّر تحميل الكتاب الصوتي.',
-  'reader.readAlong.playFailed': 'تعذّر تشغيل هذا الصوت.',
   'reader.readAlong.formatFailed': 'تعذّر على متصفحك تشغيل صيغة هذا الصوت.',
   'reader.readAlong.hint': 'القراءة مع السرد - اضغط أي سطر لنقل الصوت إليه',
   'reader.readAlong.stillLoading': 'لا يزال السرد قيد التحميل.',
@@ -894,6 +883,7 @@ const messages: Record<string, string> = {
 
   'player.toast.finished': 'انتهى - أحسنت',
   'player.toast.playbackBlocked': 'حُظر التشغيل - اضغط تشغيل مرة أخرى',
+  'player.toast.connectionLost': 'انقطع الاتصال. اضغط تشغيل للمحاولة مرة أخرى.',
 
   'player.handoff.startingBefore':
     '{n, plural, zero {يبدأ قبل # ثانية من موضع قراءتك، حتى لا يُفسَد شيء} one {يبدأ قبل ثانية واحدة من موضع قراءتك، حتى لا يُفسَد شيء} two {يبدأ قبل ثانيتين من موضع قراءتك، حتى لا يُفسَد شيء} few {يبدأ قبل # ثوانٍ من موضع قراءتك، حتى لا يُفسَد شيء} many {يبدأ قبل # ثانية من موضع قراءتك، حتى لا يُفسَد شيء} other {يبدأ قبل # ثانية من موضع قراءتك، حتى لا يُفسَد شيء}}',
@@ -1143,13 +1133,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} مُزامَن',
   'settings.overview.processing': 'المعالجة',
   'settings.overview.running': 'قيد التشغيل',
-  'settings.overview.idle': 'خامل',
   'settings.overview.waiting': '{n} في الانتظار',
   'settings.overview.failed': '{n} فشل',
   'settings.overview.aligningNewMatches': 'مزامنة التطابقات الجديدة',
   'settings.overview.manual': 'يدوي',
   'settings.overview.ready': 'جاهز',
-  'settings.overview.setUp': 'مُعَد',
+  'settings.overview.setUp': 'الإعداد',
   'settings.overview.toAlign': 'للمزامنة',
   'settings.overview.needed': 'مطلوب',
   'settings.overview.unavailable': 'غير متاح',
@@ -1253,10 +1242,6 @@ const messages: Record<string, string> = {
 
   'settings.jobs.title': 'النشاط في الخلفية',
   'settings.jobs.none': 'لا مهام خلفية بعد.',
-  'settings.jobs.type':
-    '{type, select, align {مزامنة مع النص} model-download {تنزيل النموذج} scan {فحص المكتبة} index-ebook {فهرسة كتاب إلكتروني} index-audio {فهرسة كتاب صوتي} pair-scan {البحث عن أزواج} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {انتهى} failed {فشل} cancelled {أُلغي} running {قيد التشغيل} other {في الانتظار}}',
 
   'settings.account.title': 'الحساب',
   'settings.account.signedInAs': 'تم تسجيل الدخول باسم',
@@ -1317,7 +1302,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'تعذّر إلغاؤه.',
   'settings.keys.namePlaceholder': 'لماذا هذا المفتاح؟ مثلًا Claude Code',
   'settings.keys.creating': 'جارٍ الإنشاء…',
-  'settings.keys.newKey': 'مفتاح جديد',
   'settings.keys.connect': 'ربط وكيل',
   'settings.keys.preparing': 'جارٍ التحضير…',
   'settings.keys.manualKey': 'أو أنشئ مفتاحًا يدويًا، لبرنامج نصي',
@@ -1467,8 +1451,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'أقل',
   'stats.when.more': 'أكثر',
   'stats.when.cell': '{day}، {hour}: {time}',
-  'stats.when.weekdays': 'أيام الأسبوع',
-  'stats.when.weekends': 'نهاية الأسبوع',
   'stats.when.split': '{weekdayPct}% من قراءتك في أيام الأسبوع، و{weekendPct}% في نهاية الأسبوع.',
   'stats.best.title': 'أفضل وقت للقراءة',
   'stats.best.collecting':
@@ -1492,8 +1474,6 @@ const messages: Record<string, string> = {
   'stats.split.listening': 'الاستماع',
   'stats.split.words':
     '{n, plural, zero {# كلمة مقروءة} one {كلمة واحدة مقروءة} two {كلمتان مقروءتان} few {# كلمات مقروءة} many {# كلمة مقروءة} other {# كلمة مقروءة}}',
-  'stats.split.wordsUnknown':
-    'تُحسب الكلمات للكتب التي يعرف الخادم طولها؛ لم يكن أي من كتب هذا الأسبوع كذلك.',
   'stats.split.pace': 'نحو {n} كلمة في الدقيقة',
   'stats.split.sitting': 'تمتد الجلسة المعتادة {time}؛ وكانت الأطول {longest}.',
   'stats.books.title': 'قيد التقدم',
@@ -1514,7 +1494,8 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'كتب منتهية',
   'stats.alltime.truncated': 'تُعرض الجلسات الأحدث؛ لا تزال الأقدم محسوبة في الإجماليات.',
   'stats.strip.title': 'أسبوعك',
-  'stats.strip.empty': 'ستظهر إحصائيات قراءتك هنا.',
+  'stats.strip.sittings':
+    '{n, plural, zero {# جلسة} one {جلسة واحدة} two {جلستان} few {# جلسات} many {# جلسة} other {# جلسة}}',
   'stats.strip.open': 'عرض إحصائياتك',
 
   // friends
@@ -1792,7 +1773,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'حدّد الرابط وانسخه',
   'share.sheet.native': 'مشاركة…',
   'share.sheet.text': 'شاركك {name} كتاب {title} على ReadPort',
-  'share.sheet.creating': 'جارٍ إنشاء الرابط…',
   'share.sheet.failed': 'تعذّر إنشاء رابط الآن.',
   'share.page.checking': 'جارٍ التحقق من الرابط…',
   'share.page.invalidTitle': 'رابط المشاركة هذا لم يعد صالحًا',

@@ -3,21 +3,20 @@ const messages: Record<string, string> = {
   // common
   'common.appName': 'ReadPort',
   'common.tagline': 'קריאה והאזנה בסנכרון',
-  'common.save': 'שמור',
+  'common.save': 'שמירה',
   'common.saving': 'שומר…',
   'common.cancel': 'ביטול',
-  'common.close': 'סגור',
+  'common.close': 'סגירה',
   'common.done': 'סיום',
   'common.delete': 'מחיקה',
   'common.remove': 'הסרה',
-  'common.retry': 'נסה שוב',
+  'common.retry': 'ניסיון נוסף',
+  'common.loadFailed': 'לא הצלחנו לטעון את זה כרגע.',
   'common.back': 'חזרה',
   'common.continue': 'המשך',
   'common.edit': 'עריכה',
   'common.loading': 'טוען',
   'common.dismiss': 'התעלם',
-  'common.yes': 'כן',
-  'common.no': 'לא',
   'common.unknown': 'לא ידוע',
   'common.ebook': 'ספר אלקטרוני',
   'common.audiobook': 'ספר קול',
@@ -33,8 +32,8 @@ const messages: Record<string, string> = {
   'nav.pairing': 'זיווג',
   'nav.settings': 'הגדרות',
   'nav.shelves': 'מדפים',
-  'nav.showShelves': 'הצג מדפים',
-  'nav.hideShelves': 'הסתר מדפים',
+  'nav.showShelves': 'הצגת המדפים',
+  'nav.hideShelves': 'הסתרת המדפים',
   'nav.shelvesShortcut': '{label} (קיצור מקלדת: [)',
   'nav.home': 'הבית של ReadPort',
   'nav.primary': 'ראשי',
@@ -44,7 +43,7 @@ const messages: Record<string, string> = {
   'format.underMinute': 'פחות מדקה',
   'format.aboutMinutes': 'כ-{n} דק׳',
   'format.aboutHours': 'כ-{n} שע׳',
-  'format.aboutDays': 'כ-{n, plural, one {# יום} two {# ימים} other {# ימים}}',
+  'format.aboutDays': '{n, plural, one {כיום אחד} two {כיומיים} other {כ-# ימים}}',
   'format.ordinal': '{n, selectordinal, other {ה-#}}',
   'format.left': 'נותרו {duration}',
   'facets.genre': "ז'אנרים",
@@ -90,7 +89,7 @@ const messages: Record<string, string> = {
   'shell.shelves.createFailed': 'לא ניתן היה ליצור את המדף כרגע.',
   'shell.shelves.renameFailed': 'לא ניתן היה לשנות את שם המדף כרגע.',
   'shell.shelves.removeFailed': 'לא ניתן היה להסיר את המדף כרגע.',
-  'shell.shelves.reorderFailed': 'לא ניתן היה לשמור את הסדר החדש - יש לבדוק את החיבור.',
+  'shell.shelves.reorderFailed': 'לא ניתן היה לשמור את הסדר החדש. יש לבדוק את החיבור.',
 
   'shell.reorder.grabbed':
     'הרמת את {label}, במיקום {at} מתוך {total}. יש להשתמש בחצים כדי להזיז, ברווח כדי להניח ו-Escape כדי להשאיר במקום.',
@@ -102,11 +101,11 @@ const messages: Record<string, string> = {
 
   'shell.browse.heading': 'עיון',
   'shell.browse.nothingChosen': 'לא נבחר דבר.',
-  'shell.browse.pickWhatToShow': 'בחר מה להציג',
-  'shell.browse.showAll': 'הצג הכול ({n})',
+  'shell.browse.pickWhatToShow': 'בחירה מה להציג',
+  'shell.browse.showAll': 'הצגת הכול ({n})',
   'shell.browse.customiseTitle': 'לפי מה לעיין',
   'shell.browse.customiseLede':
-    "אלה מגיעים מהקבצים שלך - תגיות Calibre, ז'אנרים של ספרי קול, מה שהספרייה שלך כבר אומרת. {appName} אף פעם לא כותב את זה בחזרה.",
+    "אלה מגיעים מהקבצים שלך: תגיות Calibre, ז'אנרים של ספרי קול, מה שהספרייה שלך כבר אומרת. {appName} אף פעם לא כותב את זה בחזרה.",
   'shell.facetSource.genre': "תגיות Calibre (dc:subject) ותגיות ז'אנר של ספרי קול",
   'shell.facetSource.author': 'נתוני המחבר של הספר עצמו',
   'shell.facetSource.series': 'סדרת Calibre, או תגית סדרה',
@@ -120,7 +119,7 @@ const messages: Record<string, string> = {
   'shell.addTo.frontOfQueue': 'בראש התור',
   'shell.addTo.onReadingList': 'ברשימת הקריאה שלך',
   'shell.addTo.addToReadingList': 'הוספה לרשימת הקריאה',
-  'shell.addTo.noShelves': 'עדיין אין מדפים - מדף הוא סתם שם וערימת ספרים.',
+  'shell.addTo.noShelves': 'עדיין אין מדפים. מדף הוא סתם שם וערימת ספרים.',
   'shell.addTo.newShelf': 'מדף חדש…',
   'shell.addTo.undo': 'ביטול',
   'shell.addTo.addedTo': 'נוסף אל {shelf}',
@@ -130,12 +129,12 @@ const messages: Record<string, string> = {
   'shell.addTo.nextUp': 'הבא בתור ברשימת הקריאה שלך',
   'shell.addTo.queuedAt': 'התווסף ברשימת הקריאה שלך במקום {n, selectordinal, other {ה-#}}',
   'shell.addTo.addedToReadingList': 'התווסף לרשימת הקריאה שלך',
-  'shell.addTo.saveFailed': 'השמירה נכשלה - יש לבדוק את החיבור.',
+  'shell.addTo.saveFailed': 'השמירה נכשלה. יש לבדוק את החיבור.',
 
   'shell.folders.empty':
     '{kind, select, ebook {עדיין אין תיקיות ספרים אלקטרוניים.} audio {עדיין אין תיקיות ספרי קול.} other {עדיין אין תיקיות סנכרון.}} יש להוסיף את התיקייה כפי שהשרת רואה אותה.',
   'shell.folders.notTested': 'עדיין לא נבדק',
-  'shell.folders.alignmentsEmpty': 'ריק - סנכרונים חדשים יישמרו כאן',
+  'shell.folders.alignmentsEmpty': 'ריק. סנכרונים חדשים יישמרו כאן',
   'shell.folders.alignmentsSaved':
     '{n, plural, one {# סנכרון שמור כאן} two {# סנכרונים שמורים כאן} other {# סנכרונים שמורים כאן}}',
   'shell.folders.noBooks': 'לא נמצאו ספרים בתיקייה הזו',
@@ -177,10 +176,10 @@ const messages: Record<string, string> = {
   'shell.queue.waiting': '{n, plural, one {# ממתין} two {# ממתינים} other {# ממתינים}}',
   'shell.queue.idleLede': 'שום דבר לא בעיבוד כרגע. אישור זיווג או הורדת מודל יוסיפו כאן עבודה.',
   'shell.queue.busyLede':
-    'שלושה מסלולים פועלים במקביל: סנכרון אחד, הורדת מודל אחת, משימת ספרייה אחת - כך שסנכרון ארוך לעולם לא חוסם סריקה.',
+    'שלושה מסלולים פועלים במקביל: סנכרון אחד, הורדת מודל אחת, משימת ספרייה אחת, כך שסנכרון ארוך לעולם לא חוסם סריקה.',
   'shell.queue.waitingList': 'ממתינים',
-  'shell.queue.showRecent': 'הצג תוצאות אחרונות ({n})',
-  'shell.queue.hideRecent': 'הסתר תוצאות אחרונות ({n})',
+  'shell.queue.showRecent': 'הצגת תוצאות אחרונות ({n})',
+  'shell.queue.hideRecent': 'הסתרת תוצאות אחרונות ({n})',
   'shell.queue.cancelled': 'המשימה בוטלה',
   'shell.queue.retried': 'המשימה נכנסה שוב לתור',
   'shell.queue.actionFailed': 'הפעולה נכשלה',
@@ -198,7 +197,7 @@ const messages: Record<string, string> = {
     'כל חלק מפוענח לשמע מונו פשוט ב-16 קילוהרץ באמצעות ffmpeg. הקבצים שלך רק נקראים, לעולם לא משתנים.',
   'shell.pipeline.listeningTitle': 'האזנה',
   'shell.pipeline.listeningBody':
-    'מודל אקוסטי שומע את הקריינות ומדווח איזה צליל הוא שומע, עשרים מילישניות בכל פעם. הוא לעולם לא מחליט אילו מילים נאמרו - וזה מה שהופך אותו למהיר, וגם מה שמאפשר לאותו מודל לעבוד עבור כל שפה.',
+    'מודל אקוסטי שומע את הקריינות ומדווח איזה צליל הוא שומע, עשרים מילישניות בכל פעם. הוא לא מחליט אילו מילים נאמרו, ולכן הוא מהיר ואותו מודל עובד עבור כל שפה.',
   'shell.pipeline.tagAcousticModel': 'מודל אקוסטי',
   'shell.pipeline.tagAlignerInstalled': 'מנוע הסנכרון מותקן · פריימים של 20 מילישניות',
   'shell.pipeline.tagAlignerMissing': 'מנוע הסנכרון לא מותקן',
@@ -212,12 +211,12 @@ const messages: Record<string, string> = {
   'shell.pipeline.tagPins': 'קטעים ייחודיים, לפי סדר',
   'shell.pipeline.mapTitle': 'מפת המעבר',
   'shell.pipeline.mapBody':
-    'כל משפט מעוגן או מחושב באינטרפולציה יודע את השנייה שלו בשמע, וכל שנייה יודעת את המשפט שלה - זה מה שהמעבר בין קריאה להאזנה נשען עליו.',
+    'כל משפט מעוגן או מחושב באינטרפולציה יודע את השנייה שלו בשמע, וכל שנייה יודעת את המשפט שלה. על זה נשען המעבר בין קריאה להאזנה.',
   'shell.pipeline.tagMap': 'משפט ↔ שנייה',
-  'shell.pipeline.footSetup': 'מודל אחד מכסה כל שפה - אפשר להגדיר אותו תחת',
+  'shell.pipeline.footSetup': 'מודל אחד מכסה כל שפה. אפשר להגדיר אותו תחת',
   'shell.pipeline.footSettingsLink': 'הגדרות → מודלים',
   'shell.pipeline.footDetail':
-    'שלב 2 הוא החלק היקר - כדקה של חישוב לכל שעת שמע - הוא דוגם את הקריינות במקום להאזין לכל שנייה, ולכן הוא פועל על ספר אחד בכל פעם ומדווח התקדמות בזמן אמת למעלה. כמות העיגונים שמתגלה היא גם בדיקת המהדורה: קריינות שאינה של הטקסט הזה תייצר כמעט ולא עיגונים, ו-{appName} מסרב לפרסם תזמונים במקום להמציא אותם.',
+    'שלב 2 הוא היקר: כדקה של חישוב לכל שעת שמע, כי הוא דוגם את הקריינות במקום להאזין לכל שנייה. הוא פועל על ספר אחד בכל פעם ומדווח התקדמות בזמן אמת למעלה. כמות העיגונים שמתגלה היא גם בדיקת המהדורה: קריינות שאינה של הטקסט הזה תייצר כמעט אפס עיגונים, ו-{appName} מסרב לפרסם תזמונים שהיה צריך להמציא.',
 
   // auth
   'auth.login.title': 'שמחים לראות אותך שוב',
@@ -244,11 +243,11 @@ const messages: Record<string, string> = {
 
   'auth.join.checking': 'בודק את ההזמנה שלך…',
   'auth.join.unreachableTitle': 'לא ניתן היה לבדוק את ההזמנה הזו',
-  'auth.join.unreachableLede': 'השרת לא הגיב. הקישור שלך כנראה תקין - כדאי לנסות שוב בעוד רגע.',
+  'auth.join.unreachableLede': 'השרת לא הגיב. הקישור שלך כנראה תקין. כדאי לנסות שוב בעוד רגע.',
   'auth.join.expiredTitle': 'תוקף הקישור הזה פג',
   'auth.join.expiredLede': 'הזמנות הן חד-פעמיות ומוגבלות בזמן. יש לבקש ממי שהזמין אותך קישור חדש.',
   'auth.join.title': 'הוזמנת!',
-  'auth.join.emailNote': 'החשבון שלך יישא את {email} - אפשר להתחבר איתה או עם שם המשתמש.',
+  'auth.join.emailNote': 'החשבון שלך יישא את {email}. אפשר להתחבר איתה או עם שם המשתמש.',
   'auth.join.invitedBy':
     '{name} הזמין/ה אותך להצטרף בתור {role, select, admin {מנהל} curator {אוצר} reader {קורא} other {חבר}}.',
   'auth.join.invited':
@@ -256,7 +255,7 @@ const messages: Record<string, string> = {
   'auth.join.roleBlurb.admin': 'הכול: משתמשים, ספריות, מודלים, הגדרות השרת.',
   'auth.join.roleBlurb.curator': 'מאשר ודוחה זיווגים, מפעיל סנכרונים, עוקב אחרי התור.',
   'auth.join.roleBlurb.reader': 'קורא ומאזין; התקדמות, סימניות והורדות משלו.',
-  'auth.join.usernameTaken': 'שם המשתמש הזה תפוס - יש לבחור שם אחר.',
+  'auth.join.usernameTaken': 'שם המשתמש הזה תפוס. יש לבחור שם אחר.',
   'auth.join.inviteInvalid': 'ההזמנה הזו כבר לא בתוקף.',
   'auth.join.createFailed': 'לא ניתן היה ליצור את החשבון. האם השרת זמין?',
   'auth.join.creating': 'יוצר…',
@@ -278,7 +277,7 @@ const messages: Record<string, string> = {
     'השרת הזה הופעל עם המשתנה RP_SETUP_TOKEN מוגדר, ולכן ההתקנה מבקשת אותו.',
   'auth.setup.welcome.getStarted': 'בואו נתחיל',
   'auth.setup.welcome.badToken': 'האסימון הזה לא תואם לזה שברישומי השרת.',
-  'auth.setup.welcome.tooManyAttempts': 'יותר מדי ניסיונות - יש להמתין כמה דקות.',
+  'auth.setup.welcome.tooManyAttempts': 'יותר מדי ניסיונות. יש להמתין כמה דקות.',
   'auth.setup.welcome.verifyFailed': 'לא ניתן היה לאמת את האסימון. האם השרת זמין?',
 
   'auth.setup.admin.title': 'חשבון המנהל שלך',
@@ -288,7 +287,7 @@ const messages: Record<string, string> = {
 
   'auth.setup.books.title': 'איפה הספרים שלך?',
   'auth.setup.books.lede':
-    'יש להפנות את ReadPort אל התיקיות שמכילות את קובצי ה-EPUB וספרי הקול שלך, כפי שהשרת רואה אותן. Calibre,‏ Audiobookshelf ותיקיות רגילות - כולם עובדים. יש לבדוק כל אחת לפני שממשיכים.',
+    'יש להפנות את ReadPort אל התיקיות שמכילות את קובצי ה-EPUB וספרי הקול שלך, כפי שהשרת רואה אותן. Calibre,‏ Audiobookshelf ותיקיות רגילות. כולם עובדים. יש לבדוק כל אחת לפני שממשיכים.',
   'auth.setup.books.ebookFolders': 'תיקיות ספרים אלקטרוניים',
   'auth.setup.books.audiobookFolders': 'תיקיות ספרי קול',
   'auth.setup.books.alignmentFolder': 'תיקיית סנכרון',
@@ -308,7 +307,7 @@ const messages: Record<string, string> = {
   'auth.setup.ready.noneYet': 'עדיין אין',
   'auth.setup.ready.inAppVolume': 'בתוך נפח הנתונים של האפליקציה',
   'auth.setup.ready.alignerInstalled': 'מודל הסנכרון כבר מותקן על השרת הזה.',
-  'auth.setup.ready.alignerDownloading': 'מודל הסנכרון בהורדה - {pct}.',
+  'auth.setup.ready.alignerDownloading': 'מודל הסנכרון בהורדה: {pct}.',
   'auth.setup.ready.downloadAligner': 'הורדת מודל הסנכרון כשאסיים ({size})',
   'auth.setup.ready.alignerLicence': 'ברישיון לשימוש אישי, לא לשירות בתשלום.',
   'auth.setup.ready.lastDownloadFailed': 'ניסיון ההורדה האחרון נכשל: {error}',
@@ -321,7 +320,7 @@ const messages: Record<string, string> = {
   'auth.setup.ready.runAgain': 'הרצה מחדש',
   'auth.setup.ready.finish': 'סיום ההתקנה',
   'auth.setup.ready.settingUp': 'מתקין…',
-  'auth.setup.ready.alreadyConfigured': 'השרת הזה כבר הותקן - יש לרענן כדי להתחבר.',
+  'auth.setup.ready.alreadyConfigured': 'השרת הזה כבר הותקן. יש לרענן כדי להתחבר.',
   'auth.setup.ready.failed': 'ההתקנה נכשלה. האם השרת זמין?',
 
   'auth.setup.check.unavailable': 'לא ניתן היה לבדוק את השרת מכאן. זה לא חוסם את ההתקנה.',
@@ -331,22 +330,22 @@ const messages: Record<string, string> = {
 
   'auth.setup.init.allSet': 'הכול מוכן',
   'auth.setup.init.readingShelves': 'קורא את המדפים שלך',
-  'auth.setup.init.noFolders': 'עדיין אין תיקיות - אפשר להוסיף אותן בכל עת תחת הגדרות → ספריות.',
+  'auth.setup.init.noFolders': 'עדיין אין תיקיות. אפשר להוסיף אותן בכל עת תחת הגדרות → ספריות.',
   'auth.setup.init.doneAligning':
-    '{books, plural, one {# כותר נכנס.} two {# כותרים נכנסו.} other {# כותרים נכנסו.}} {n, plural, one {# ספר מתוזמן} two {# ספרים מתוזמנים} other {# ספרים מתוזמנים}} מול השמע שלהם ברקע - זה לוקח כמה דקות לכל אחד, וקריאה והאזנה עובדות כבר עכשיו בכל מקרה.',
+    '{books, plural, one {# כותר נכנס.} two {# כותרים נכנסו.} other {# כותרים נכנסו.}} {n, plural, one {# ספר מתוזמן} two {# ספרים מתוזמנים} other {# ספרים מתוזמנים}} מול השמע שלהם ברקע. זה לוקח כמה דקות לכל אחד, וקריאה והאזנה עובדות כבר עכשיו בכל מקרה.',
   'auth.setup.init.donePairing':
     '{books, plural, one {# כותר נכנס.} two {# כותרים נכנסו.} other {# כותרים נכנסו.}} הצעות זיווג מופיעות ברגע שהאינדוקס מתייצב; יש לאשר אותן בעמוד הזיווג.',
   'auth.setup.init.scanning':
-    'סורק תיקיות ומאנדקס את מה שיש בהן. {books, plural, one {# כותר} two {# כותרים} other {# כותרים}} עד כה{indexing, plural, =0 {} other {, # באינדוקס}}. אפשר להיכנס כבר עכשיו - זה ממשיך לפעול.',
+    'סורק תיקיות ומאנדקס את מה שיש בהן. {books, plural, one {# כותר} two {# כותרים} other {# כותרים}} עד כה{indexing, plural, =0 {} other {, # באינדוקס}}. אפשר להיכנס כבר עכשיו. זה ממשיך לפעול.',
   'auth.setup.init.downloadNotStarted':
-    'לא ניתן היה להתחיל את ההורדה. יש להביא את המודל תחת הגדרות → סנכרון - כל השאר כבר מוגדר.',
+    'לא ניתן היה להתחיל את ההורדה. יש להביא את המודל תחת הגדרות → סנכרון. כל השאר כבר מוגדר.',
   'auth.setup.init.alignerHeading': 'מודל הסנכרון',
-  'auth.setup.init.alignerInstalled': 'מותקן - אפשר כבר לסנכרן את הספרים שלך.',
+  'auth.setup.init.alignerInstalled': 'מותקן. אפשר כבר לסנכרן את הספרים שלך.',
   'auth.setup.init.queued': 'בתור…',
   'auth.setup.init.starting': 'מתחיל…',
-  'auth.setup.init.downloading': '{status} - ההורדה ממשיכה בזמן שאתה משתמש ב-ReadPort.',
+  'auth.setup.init.downloading': '{status}. ההורדה ממשיכה גם בזמן השימוש ב-ReadPort.',
   'auth.setup.init.downloadFailed': 'ההורדה נכשלה: {error}. יש לנסות שוב תחת הגדרות → סנכרון.',
-  'auth.setup.init.queuedWatch': 'בתור - אפשר לעקוב תחת הגדרות → סנכרון.',
+  'auth.setup.init.queuedWatch': 'בתור. אפשר לעקוב תחת הגדרות → סנכרון.',
   'auth.setup.init.inviteSomeone': 'הזמנת מישהו',
   'auth.setup.init.openLibrary': 'פתיחת הספרייה',
 
@@ -362,7 +361,7 @@ const messages: Record<string, string> = {
     '{n, plural, one {# ספר במדף הזה נמצא בכונן שאינו מחובר.} two {# ספרים במדף הזה נמצאים בכונן שאינו מחובר.} other {# ספרים במדף הזה נמצאים בכונן שאינו מחובר.}}',
   'library.stats':
     '{ebooks, plural, one {# ספר אלקטרוני} two {# ספרים אלקטרוניים} other {# ספרים אלקטרוניים}} · {audio, plural, one {# ספר קול} two {# ספרי קול} other {# ספרי קול}}{paired, plural, =0 {} other { · # מזווגים}}',
-  'library.scanning': 'סורק את הספריות שלך - ספרים חדשים מופיעים ככל שהם מאונדקסים.',
+  'library.scanning': 'סורק את הספריות שלך. ספרים חדשים מופיעים ככל שהם מאונדקסים.',
   'library.searchPlaceholder': 'חיפוש כותר, מחבר, סדרה',
   'library.searchLabel': 'חיפוש במדף הזה',
   'library.kindGroup': 'סוג ספרייה',
@@ -384,7 +383,7 @@ const messages: Record<string, string> = {
   'library.hero.otherEdition': 'המהדורה האחרת של הספר הזה',
   'library.card.details': 'פרטי {title}',
   'library.card.audioFormat': 'שמע',
-  'library.card.syncedTitle': 'מסונכרן - מעבר נוחת באותו מקום',
+  'library.card.syncedTitle': 'מסונכרן: מעבר נוחת באותו מקום',
   'library.card.downloadedTitle': 'הורד למכשיר הזה',
   'library.card.finished': 'הושלם',
   'library.card.indexing': 'באינדוקס…',
@@ -395,7 +394,7 @@ const messages: Record<string, string> = {
   'library.empty.scanningBody': '{app} עובר על התיקיות שלך. ספרים מופיעים כאן ככל שהם נמצאים.',
   'library.empty.goneTitle': 'המדף הזה כבר לא כאן',
   'library.empty.goneBody':
-    'הוא הוסר - במכשיר הזה או באחר. כל הספרים שהיו עליו עדיין נמצאים בספרייה שלך.',
+    'הוא הוסר, במכשיר הזה או באחר. כל הספרים שהיו עליו עדיין נמצאים בספרייה שלך.',
   'library.empty.backToLibrary': 'חזרה לספרייה',
   'library.empty.noMatchesTitle': 'אין התאמות',
   'library.empty.noMatchesBody': 'שום דבר כאן לא תואם לחיפוש או לסינון הזה.',
@@ -421,7 +420,7 @@ const messages: Record<string, string> = {
   'library.readingNow.needsServerTitle': '„בקריאה כעת” זקוק לשרת',
   'library.readingNow.needsServerBody':
     'המקום שלך בכל ספר נשמר במכשיר הזה ויסתנכרן כשהחיבור יחזור. כותרים שהורדו נמצאים במדף במכשיר הזה.',
-  'library.readingNow.listLabel': 'ספרים שאתה קורא או מאזין להם',
+  'library.readingNow.listLabel': 'ספרים בקריאה או בהאזנה כרגע',
   'library.readingNow.details':
     'פרטי {title}, {kind, select, ebook {ספר אלקטרוני} other {ספר קול}}',
   'library.readingNow.resetButton': 'איפוס התקדמות…',
@@ -436,7 +435,7 @@ const messages: Record<string, string> = {
   'library.readingNow.resetting': 'מאפס…',
   'library.readingNow.resetConfirm': 'איפוס התקדמות הקריאה',
 
-  'library.queue.lede': 'מה שאתה מתכנן לקרוא הבא, בסדר שבו אתה מתכנן לקרוא אותו.',
+  'library.queue.lede': 'הספרים הבאים שלך, לפי סדר הקריאה המתוכנן.',
   'library.queue.offlineCached': 'נראה שאין לך חיבור לאינטרנט. זו רשימת הקריאה כפי שנראתה לאחרונה.',
   'library.queue.offlineNoList':
     'נראה שאין לך חיבור לאינטרנט, כך שלא ניתן היה לטעון את רשימת הקריאה שלך.',
@@ -444,7 +443,7 @@ const messages: Record<string, string> = {
   'library.queue.missingOnDrive':
     '{n, plural, one {# ספר נמצא בכונן שאינו מחובר, ולכן הוא לא מוצג כאן.} two {# ספרים נמצאים בכונן שאינו מחובר, ולכן הם לא מוצגים כאן.} other {# ספרים נמצאים בכונן שאינו מחובר, ולכן הם לא מוצגים כאן.}}',
   'library.queue.loadFailedTitle': 'לא ניתן היה לטעון את רשימת הקריאה שלך',
-  'library.queue.loadFailedBody': 'שום דבר לא אבד - הרשימה נמצאת בשרת ותהיה כאן כשהוא יענה.',
+  'library.queue.loadFailedBody': 'שום דבר לא אבד: הרשימה נמצאת בשרת ותהיה כאן כשהוא יענה.',
   'library.queue.emptyTitle': 'עדיין שום דבר בתור',
   'library.queue.emptyBody':
     'יש ללחוץ על ה-+ על כל כריכה, ואז על „הבא לקריאה” כדי להעמיד ספר בראש התור, או על „הוספה לרשימת הקריאה” כדי להעמיד אותו בסוף.',
@@ -460,7 +459,7 @@ const messages: Record<string, string> = {
   'library.queue.takenOff': 'הוסר מרשימת הקריאה שלך',
   'library.queue.undo': 'ביטול',
   'library.queue.removeFailed': 'לא ניתן היה להסיר את זה כרגע.',
-  'library.queue.reorderFailed': 'לא ניתן היה לשמור את הסדר החדש - יש לבדוק את החיבור.',
+  'library.queue.reorderFailed': 'לא ניתן היה לשמור את הסדר החדש. יש לבדוק את החיבור.',
 
   'library.book.loadFailed': 'לא ניתן היה לטעון את הספר הזה.',
   'library.book.seriesIndex': '#{n}',
@@ -477,7 +476,7 @@ const messages: Record<string, string> = {
   'library.book.readAlong': 'קריאה מלווה',
   'library.book.readAlongHint': 'העמוד, והקריינות מתנגנת מעליו',
   'library.book.readAlongNotReady': 'קריאה מלווה תיפתח ברגע שהצמד יהיה מיושר',
-  'library.book.readAlongSyncing': 'מוכן מההתחלה - שאר הספר עדיין בסנכרון',
+  'library.book.readAlongSyncing': 'מוכן מההתחלה, בזמן ששאר הספר עדיין בסנכרון',
   'library.book.opening': 'פותח…',
   'library.book.part': 'חלק {n}',
   'library.book.otherNotOnDevice':
@@ -486,9 +485,9 @@ const messages: Record<string, string> = {
   'library.book.candidateFound':
     'נמצאה מהדורת {kind, select, ebook {ספר קול} other {ספר אלקטרוני}} אפשרית, והיא ממתינה לסקירה.',
   'library.book.review': 'סקירה',
-  'library.book.switchNotStored': 'המקום הזה לא נשמר למעבר לא מקוון - פותח את המהדורה האחרת.',
-  'library.book.switchNoPosition': 'אין כאן מיקום מסונכרן - פותח את המהדורה האחרת.',
-  'library.book.switchFailed': 'לא ניתן היה לפענח את המיקום - פותח את המהדורה האחרת.',
+  'library.book.switchNotStored': 'המקום הזה לא נשמר למעבר לא מקוון. פותח את המהדורה האחרת.',
+  'library.book.switchNoPosition': 'אין כאן מיקום מסונכרן. פותח את המהדורה האחרת.',
+  'library.book.switchFailed': 'לא ניתן היה לפענח את המיקום. פותח את המהדורה האחרת.',
   'library.book.chaptersLabel': 'פרקים',
   'library.book.chaptersHead': 'פרקים ({n})',
   'library.book.annotationsLabel': 'סימניות והדגשות',
@@ -513,14 +512,6 @@ const messages: Record<string, string> = {
   'library.book.languageAuto': 'השפה שוב עוקבת אחרי הקובץ',
   'library.book.languageFailed': 'לא ניתן היה לשנות את השפה.',
 
-  'library.pair.handoffReady':
-    'מעבר קריאה/האזנה מוכן - {pct}% מהמשפטים עוברים בדיוק; השאר משוער או לא זמין.',
-  'library.pair.candidate': 'נמצאה מהדורה תואמת אפשרית - יש לסקור אותה בעמוד הזיווג.',
-  'library.pair.linkedUnaligned':
-    'המהדורה המזווגת קושרה. מעבר בין טקסט לשמע לא זמין עד שהסנכרון יושלם.',
-  'library.pair.unalignedNote': 'עדיין לא מסונכרן - מעבר בין מהדורות לא זמין עד שהסנכרון יושלם.',
-  'library.pair.manualLinkNote':
-    'יש לבחור ספר אלקטרוני וספר קול של אותה יצירה. הסנכרון פועל אחרי הקישור; מעבר בין מהדורות לא זמין עד שהוא יושלם.',
   'library.pair.switchUnaligned':
     'יש לך גם את {kind, select, ebook {ספר הקול} other {הספר האלקטרוני}}. תזמון השניים יחד עדיין לא הושלם, כך שמעבר ביניהם יתחיל מההתחלה לעת עתה.',
   'library.download.inProgress': 'הורדות בתהליך',
@@ -539,12 +530,12 @@ const messages: Record<string, string> = {
   'library.download.needsHttps':
     'הורדות לא מקוונות דורשות HTTPS (או localhost). יש לעיין במדריך האירוח העצמי בקובץ ה-README של {app}.',
   'library.download.askLede':
-    'שמירת {title} במכשיר הזה לטיסות ואזורים ללא קליטה - כ-{bytes}{kind, select, ebook { כולל תמונות} other { של שמע}}. {kind, select, ebook {הקריאה} other {ההאזנה}} עובדת לגמרי לא מקוון, והמיקום שלך מסתנכרן בחזרה עם החזרה לחיבור. התנתקות מוחקת עותקים לא מקוונים.',
+    'שמירת {title} במכשיר הזה לטיסות ולאזורים בלי קליטה. הגודל: כ-{bytes}{kind, select, ebook { כולל תמונות} other { של שמע}}. {kind, select, ebook {הקריאה} other {ההאזנה}} עובדת גם בלי חיבור, והמיקום שלך מסתנכרן כשהחיבור חוזר. התנתקות מהחשבון מוחקת את העותקים שבמכשיר.',
   'library.download.companionSeparate':
     'מהדורת ה{kind, select, ebook {ספר קול} other {ספר אלקטרוני}} היא הורדה נפרדת{hasSize, select, true { בגודל של כ-{size}} other {}}. לקיחת זו בלבד משמעה שה{kind, select, ebook {טקסט} other {שמע}} יהיה זמין לא מקוון אך לא השני, וללא אפשרות מעבר ביניהם עד לחיבור מחדש.',
   'library.download.partialLede':
     '{bytes} מהניסיון האחרון עדיין נמצאים במכשיר הזה. התחלה מחדש ממשיכה משם; הסרתם מפנה את השטח כעת.',
-  'library.download.interruptedLede': 'ההורדה נקטעה - התחלה מחדש ממשיכה מהמקום שבו היא נעצרה.',
+  'library.download.interruptedLede': 'ההורדה נקטעה. התחלה מחדש ממשיכה מהמקום שבו היא נעצרה.',
   'library.download.onlyThis': '{kind, select, ebook {ספר אלקטרוני} other {ספר קול}} בלבד ({size})',
   'library.download.retry': 'ניסיון הורדה חוזר',
   'library.download.removePartial': 'הסרת ההורדה החלקית',
@@ -621,17 +612,18 @@ const messages: Record<string, string> = {
   'reader.tandem.readAlong': 'קריאה מלווה',
   'reader.tandem.readingAlong': 'קריאה מלווה פעילה',
   'reader.tandem.aligning': 'שמע · מסנכרן…',
-  'reader.tandem.readAlongHint': 'ניגון הקריינות מעל העמוד שאתה קורא',
-  'reader.tandem.notReadyHint': 'הסנכרון עדיין לא מוכן - הקריינות עוד לא יכולה לעקוב אחרי הטקסט',
+  'reader.tandem.readAlongHint': 'ניגון הקריינות מעל העמוד הפתוח',
+  'reader.tandem.notReadyHint':
+    'הסנכרון עדיין לא מוכן, ולכן הקריינות עוד לא יכולה לעקוב אחרי הטקסט',
   'reader.tandem.readAlongSyncingHint':
-    'אפשר כבר לקרוא בקריאה מלווה מההתחלה - שאר הספר עדיין בסנכרון',
+    'אפשר כבר לקרוא בקריאה מלווה מההתחלה. שאר הספר עדיין בסנכרון',
   'reader.tandem.listenInstead': 'האזנה במקום זאת',
   'reader.tandem.listenHint': 'יציאה מהעמוד ומעבר לספר הקול במשפט הזה',
 
   'reader.switch.notStoredOffline': 'המקום הזה לא נשמר למעבר לא מקוון.',
   'reader.switch.noAlignedAudio': 'אין כאן מיקום שמע מסונכרן.',
   'reader.switch.nearestNarration': 'הקריינות המסונכרנת הקרובה ביותר: {time}.',
-  'reader.switch.failed': 'המעבר נכשל - אולי השרת לא זמין?',
+  'reader.switch.failed': 'המעבר נכשל. אולי השרת לא זמין?',
 
   'reader.handoff.from': 'ממשיך מהמיקום שבו האזנת',
   'reader.handoff.near': 'ממשיך קרוב למיקום שבו האזנת',
@@ -653,9 +645,8 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'עצירת הקריאה המלווה',
   'reader.readAlong.audiobookFailed': 'לא ניתן היה לטעון את ספר הקול.',
-  'reader.readAlong.playFailed': 'לא ניתן היה לנגן את השמע הזה.',
   'reader.readAlong.formatFailed': 'הדפדפן שלך לא יכול לנגן את פורמט השמע הזה.',
-  'reader.readAlong.hint': 'קריאה מלווה - הקשה על כל שורה מעבירה את הקול לשם',
+  'reader.readAlong.hint': 'קריאה מלווה. הקשה על כל שורה מעבירה את הקול לשם',
   'reader.readAlong.stillLoading': 'הקריינות עדיין נטענת.',
   'reader.readAlong.voiceElsewhere': 'הקול נמצא בפרק אחר. לחיצה על ניגון תגרום לעמוד למצוא אותו.',
   'reader.readAlong.noTimedText': 'אין עדיין טקסט מתוזמן לחזור אליו בעמוד הזה.',
@@ -669,27 +660,27 @@ const messages: Record<string, string> = {
   'reader.readAlong.sync.stopped': 'החלק הזה עוד לא מסונכרן',
   // reader: only in the audiobook
   'reader.readAlong.beyond.title': 'רק בספר הקול',
-  'reader.readAlong.beyond.middle': 'אפשר להמשיך להאזין - הטקסט יחזור בעוד {time}.',
+  'reader.readAlong.beyond.middle': 'אפשר להמשיך להאזין. הטקסט יחזור בעוד {time}.',
   'reader.readAlong.beyond.start':
     'ספר הקול נפתח בחלק שאין בספר האלקטרוני. הטקסט מתחיל בעוד {time}.',
   'reader.readAlong.beyond.end': 'הספר האלקטרוני מסתיים כאן, אבל ספר הקול נמשך עוד {time}.',
   'reader.readAlong.beyond.skip': 'דילוג לטקסט',
-  'reader.readAlong.beyond.hide': 'הסתר',
+  'reader.readAlong.beyond.hide': 'הסתרה',
   'reader.readAlong.beyond.announce':
-    'ספר הקול קורא עכשיו חלק שאין בספר האלקטרוני. אפשר להמשיך להאזין - הטקסט יחזור בקרוב.',
+    'ספר הקול קורא עכשיו חלק שאין בספר האלקטרוני. אפשר להמשיך להאזין. הטקסט יחזור בקרוב.',
   'reader.readAlong.beyond.marker': 'כאן הקול ימשיך',
   'reader.readAlong.beyond.backHere': 'הקול קורא חלק שאין בספר האלקטרוני. הטקסט ממשיך מכאן.',
 
   'reader.toast.otherDeviceAt': 'מכשיר אחר נמצא ב-{pct}',
   'reader.toast.jumpThere': 'קפיצה לשם',
   'reader.toast.markMoved': 'נחת על המילים של הסימון הזה; הטקסט של הספר השתנה מאז שהוא נוצר.',
-  'reader.toast.finished': 'סוף - סומן כהושלם',
+  'reader.toast.finished': 'סוף. סומן כהושלם',
   'reader.toast.saved': '{kind, select, bookmark {סומן} note {ההערה נשמרה} other {הודגש}}',
-  'reader.toast.couldNotSave': 'לא ניתן היה לשמור - אולי אין לך חיבור?',
-  'reader.toast.couldNotSaveChange': 'לא ניתן היה לשמור את השינוי - אולי אין לך חיבור?',
-  'reader.toast.couldNotDelete': 'לא ניתן היה למחוק - אולי אין לך חיבור?',
+  'reader.toast.couldNotSave': 'לא ניתן היה לשמור. אולי אין לך חיבור?',
+  'reader.toast.couldNotSaveChange': 'לא ניתן היה לשמור את השינוי. אולי אין לך חיבור?',
+  'reader.toast.couldNotDelete': 'לא ניתן היה למחוק. אולי אין לך חיבור?',
   'reader.toast.bookmarkRemoved': 'הסימנייה הוסרה',
-  'reader.toast.couldNotRemoveBookmark': 'לא ניתן היה להסיר את הסימנייה - אולי אין לך חיבור?',
+  'reader.toast.couldNotRemoveBookmark': 'לא ניתן היה להסיר את הסימנייה. אולי אין לך חיבור?',
   'reader.toast.bookmarkedPage': 'עמוד {n} סומן',
   'reader.toast.bookmarkedPassage': 'הקטע הזה סומן',
   'reader.toast.openBookmarks': 'סימניות',
@@ -711,7 +702,7 @@ const messages: Record<string, string> = {
   'reader.places.here': 'כאן עכשיו',
   'reader.places.goLabel': 'קפיצה אל {where}. {text} {meta}',
   'reader.places.forget': 'הסרת המקום ב-{where}',
-  'reader.places.forgetFailed': 'לא ניתן היה להסיר את המקום הזה - אולי אין חיבור?',
+  'reader.places.forgetFailed': 'לא ניתן היה להסיר את המקום הזה. אולי אין חיבור?',
   'reader.places.empty':
     'המקום שלך יופיע כאן אחרי דקה או שתיים של קריאה. מאז ואילך אף קפיצה למקום אחר (קטע ששלחו לך, הערה, חיפוש) לא תאבד אותו: הקשה אחת מחזירה אליו.',
   'reader.places.note':
@@ -795,7 +786,7 @@ const messages: Record<string, string> = {
   'reader.search.input': 'טקסט לחיפוש',
   'reader.search.firstMatches': '{n} התוצאות הראשונות',
   'reader.search.matches': '{n, plural, one {# תוצאה} two {# תוצאות} other {# תוצאות}}',
-  'reader.search.failed': 'לא ניתן היה לחפש - אולי אין לך חיבור?',
+  'reader.search.failed': 'לא ניתן היה לחפש. אולי אין לך חיבור?',
   'reader.search.none': 'אין תוצאות.',
 
   'reader.note.add': 'הוספת הערה',
@@ -837,13 +828,13 @@ const messages: Record<string, string> = {
   'player.sleep.chipChapterEnd': 'סוף הפרק',
   'player.chapters.title': 'פרקים',
   'player.tandem.openEbookTitle': 'פתיחת הספר האלקטרוני במשפט הזה',
-  'player.tandem.notReadyTitle': 'הסנכרון עדיין לא מוכן - מעבר לא זמין',
+  'player.tandem.notReadyTitle': 'הסנכרון עדיין לא מוכן, ולכן אי אפשר לעבור',
   'player.tandem.readFromHere': 'קריאה מכאן',
   'player.tandem.readFromHereHint': 'מעבר לספר האלקטרוני באותו משפט',
   'player.tandem.aligning': 'מהדורת הספר האלקטרוני · מסנכרן…',
   'player.tandem.aligningHint': 'המעבר ייפתח ברגע שהזיווג יסונכרן',
   'player.speed.sheetTitle': 'ניגון',
-  'player.speed.current': 'מהירות - {rate}×',
+  'player.speed.current': 'מהירות: {rate}×',
   'player.speed.note': 'הגובה הקולי נשמר בכל המהירויות. נזכר לכל ספר בנפרד.',
   'player.skip.back': 'דילוג אחורה',
   'player.skip.backSeconds': 'שניות דילוג אחורה',
@@ -863,7 +854,7 @@ const messages: Record<string, string> = {
 
   'player.bookmarks.title': 'סימניות',
   'player.bookmarks.empty':
-    'עדיין אין סימניות. יש להקיש על סמל הסרט למעלה תוך כדי האזנה - הקשה נוספת באותו מקום מסירה את הסימון.',
+    'עדיין אין סימניות. יש להקיש על סמל הסרט למעלה תוך כדי האזנה. הקשה נוספת באותו מקום מסירה את הסימון.',
   'player.bookmarks.atHere': '{time} · כאן',
   'player.bookmarks.untitled': 'סימנייה',
   'player.bookmarks.delete': 'מחיקת סימנייה',
@@ -872,8 +863,9 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotSave': 'לא ניתן היה לשמור את הסימנייה.',
   'player.bookmarks.couldNotDelete': 'לא ניתן היה למחוק את הסימנייה.',
 
-  'player.toast.finished': 'הסתיים - כל הכבוד',
-  'player.toast.playbackBlocked': 'הניגון נחסם - יש להקיש על ניגון שוב',
+  'player.toast.finished': 'הסתיים. כל הכבוד',
+  'player.toast.playbackBlocked': 'הניגון נחסם. יש להקיש על ניגון שוב',
+  'player.toast.connectionLost': 'החיבור נותק. כדי לנסות שוב, יש להקיש על ניגון.',
 
   'player.handoff.startingBefore':
     '{n, plural, one {מתחיל # שנייה לפני מיקום הקריאה שלך, כדי לא לקלקל כלום} two {מתחיל # שניות לפני מיקום הקריאה שלך, כדי לא לקלקל כלום} other {מתחיל # שניות לפני מיקום הקריאה שלך, כדי לא לקלקל כלום}}',
@@ -882,7 +874,7 @@ const messages: Record<string, string> = {
   'player.handoff.notStoredOffline': 'המקום הזה לא נשמר למעבר לא מקוון.',
   'player.handoff.noAlignedText': 'אין כאן מיקום טקסט מסונכרן.',
   'player.handoff.noAlignedNearest': '{reason} הקטע המסונכרן הקרוב ביותר: {pct} מהספר.',
-  'player.handoff.switchFailed': 'המעבר נכשל - אולי השרת לא זמין?',
+  'player.handoff.switchFailed': 'המעבר נכשל. אולי השרת לא זמין?',
 
   // pairs
   'pairs.lede':
@@ -903,7 +895,7 @@ const messages: Record<string, string> = {
   'pairs.work.startAll': 'התחלת כל ה-{n}',
   'pairs.work.autoAlign': 'סנכרון כל התאמה חדשה',
   'pairs.work.autoAlignOn': 'התאמות חדשות נכנסות לתור מעצמן. יש לכבות כדי להתחיל ספרים בעצמך.',
-  'pairs.work.autoAlignOff': 'שום דבר לא רץ מעצמו - יש להתחיל ספרים מכאן.',
+  'pairs.work.autoAlignOff': 'שום דבר לא רץ מעצמו. יש להתחיל ספרים מכאן.',
   'pairs.work.precisionLabel': 'עד כמה הסנכרון מקשיב',
   'pairs.work.precisionTitle': 'עד כמה הסנכרון מקשיב לקריינות',
   'pairs.work.precision.standard': 'רגיל',
@@ -918,11 +910,11 @@ const messages: Record<string, string> = {
   'pairs.card.switchReady': 'מעבר מוכן · {pct} מדויק',
   'pairs.card.timeToAlign': '≈ {span} לסנכרון',
   'pairs.card.match': 'התאמה {pct}',
-  'pairs.card.verifiedNote': 'התאמת מטא-נתונים חזקה - אימות התוכן עבר בהצלחה; קושר אוטומטית.',
-  'pairs.card.unalignedNote': 'עדיין לא מסונכרן - מעבר בין מהדורות לא זמין עד שהסנכרון יושלם.',
+  'pairs.card.verifiedNote': 'התאמת מטא-נתונים חזקה, ואימות התוכן עבר בהצלחה. קושר אוטומטית.',
+  'pairs.card.unalignedNote': 'עדיין לא מסונכרן. מעבר בין מהדורות לא זמין עד שהסנכרון יושלם.',
   'pairs.language.label': 'קריינות',
   'pairs.language.sourceTitle':
-    'שפה {source, select, override {נקבעה על ידך} alignment {זוהתה} ebook-metadata {מהספר האלקטרוני} audio-tags {מתגיות השמע} other {לא ידועה - תזוהה}}',
+    'שפה {source, select, override {נקבעה על ידך} alignment {זוהתה} ebook-metadata {מהספר האלקטרוני} audio-tags {מתגיות השמע} other {לא ידועה, תזוהה}}',
   'pairs.language.auto': 'אוטומטי',
   'pairs.language.autoWith': 'אוטומטי · {name}',
   'pairs.language.autoDetect': 'אוטומטי · זיהוי',
@@ -968,10 +960,10 @@ const messages: Record<string, string> = {
   'pairs.manual.libraryFailed': 'לא ניתן היה לטעון את הספרייה.',
   'pairs.manual.linkFailed': 'הקישור נכשל.',
   'pairs.toast.acted':
-    '{action, select, confirm {הזיווג אושר - הסנכרון בתור} align {הסנכרון בתור} reject {ההצעה נדחתה} other {הזיווג בוטל}}',
+    '{action, select, confirm {הזיווג אושר, הסנכרון בתור} align {הסנכרון בתור} reject {ההצעה נדחתה} other {הזיווג בוטל}}',
   'pairs.toast.actionFailed': 'הפעולה נכשלה',
   'pairs.toast.linkedMany':
-    '{n, plural, one {# ספר קושר} two {# ספרים קושרו} other {# ספרים קושרו}} - הסנכרון בתור',
+    '{n, plural, one {# ספר קושר} two {# ספרים קושרו} other {# ספרים קושרו}}, הסנכרון בתור',
   'pairs.toast.nothingToLink': 'שום דבר לא נשאר לקישור',
   'pairs.toast.couldNotLink': 'לא ניתן היה לקשר את הזיווגים האלה.',
   'pairs.toast.queuedMany':
@@ -981,11 +973,11 @@ const messages: Record<string, string> = {
   'pairs.toast.languageSet': 'שפת הקריינות נקבעה ל-{name}',
   'pairs.toast.languageReset': 'השפה אופסה',
   'pairs.toast.couldNotChangeLanguage': 'לא ניתן היה לשנות את השפה.',
-  'pairs.toast.modelDownloading': 'מוריד את מודל הסנכרון - הסנכרון ימשיך כשהוא יגיע',
+  'pairs.toast.modelDownloading': 'מוריד את מודל הסנכרון. הסנכרון ימשיך כשהוא יגיע',
   'pairs.toast.watchProgress': 'מעקב אחר ההתקדמות',
   'pairs.toast.couldNotDownload': 'לא ניתן היה להתחיל את ההורדה.',
   'pairs.toast.couldNotSave': 'לא ניתן היה לשמור את זה.',
-  'pairs.toast.manualLinked': 'הזיווג קושר - הסנכרון בתור',
+  'pairs.toast.manualLinked': 'הזיווג קושר, הסנכרון בתור',
 
   // people
   'people.title': 'אנשים',
@@ -1039,11 +1031,11 @@ const messages: Record<string, string> = {
   'people.form.letThemSave': 'לאפשר להם לשמור עותקים',
   'people.form.adminsAlwaysDownload': 'מנהלים יכולים תמיד להוריד את הקבצים.',
   'people.form.email': 'דוא״ל',
-  'people.form.emailHint': 'רשות - אפשר יהיה להתחבר איתה במקום שם המשתמש.',
+  'people.form.emailHint': 'רשות. אפשר יהיה להתחבר איתה במקום שם המשתמש.',
   'people.form.language': 'שפה',
   'people.form.languageDevice': 'השפה של המכשיר שלהם',
   'people.form.languageHint': 'ReadPort ייפתח עבורם בשפה הזו. אפשר לשנות אותה בכל עת.',
-  'people.invite.emailHint': 'רשות - החשבון יישא אותה, וכפתור הדוא״ל ימלא אותה בשבילך.',
+  'people.invite.emailHint': 'רשות. החשבון יישא אותה, וכפתור הדוא״ל ימלא אותה בשבילך.',
   'people.manage.languageHint':
     'ReadPort יעבור אליה בפעם הבאה שהם יפתחו אותו. אפשר לשנות אותה בכל עת.',
   'people.add.title': 'הוספת אדם',
@@ -1056,11 +1048,11 @@ const messages: Record<string, string> = {
   'people.add.added': '{name} נוסף/ה',
   'people.add.failed': 'לא ניתן היה להוסיף את החשבון.',
   'people.invite.whoFor': 'עבור מי זה?',
-  'people.invite.namePlaceholder': 'לא חובה - יוצג בהזמנה',
+  'people.invite.namePlaceholder': 'לא חובה: יוצג בהזמנה',
   'people.invite.saveCopiesHint':
     'מוריד את הקובץ המקורי למכשיר שלהם, לשמירה. קריאה ושימוש לא מקוון לא דורשים את זה.',
   'people.invite.validFor': 'בתוקף למשך',
-  'people.invite.days': '{n, plural, one {# יום} two {# ימים} other {# ימים}}',
+  'people.invite.days': '{n, plural, one {יום אחד} two {יומיים} other {# ימים}}',
   'people.invite.creating': 'יוצר…',
   'people.invite.createLink': 'יצירת קישור',
   'people.invite.failed': 'לא ניתן היה ליצור את ההזמנה.',
@@ -1095,7 +1087,7 @@ const messages: Record<string, string> = {
   'people.manage.deleteFailed': 'לא ניתן היה למחוק.',
   'people.error.usernameTaken': 'שם המשתמש הזה כבר תפוס.',
   'people.error.emailTaken': 'חשבון אחר כבר משתמש בכתובת הדוא״ל הזו.',
-  'people.error.lastAdmin': 'זהו המנהל הפעיל האחרון - יש לקדם מישהו אחר קודם.',
+  'people.error.lastAdmin': 'זהו המנהל הפעיל האחרון. יש לקדם מישהו אחר קודם.',
   'people.error.selfLockout': 'אי אפשר להסיר את הרשאת הניהול של עצמך.',
   'people.error.proxyManaged': 'החשבון הזה מתחבר דרך הפרוקסי ההפוך; אין לו סיסמה מקומית.',
 
@@ -1117,15 +1109,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} מסונכרנים',
   'settings.overview.processing': 'עיבוד',
   'settings.overview.running': 'פועל',
-  'settings.overview.idle': 'סרק',
   'settings.overview.waiting': '{n} ממתינים',
   'settings.overview.failed': '{n} נכשלו',
   'settings.overview.aligningNewMatches': 'מסנכרן התאמות חדשות',
   'settings.overview.manual': 'ידני',
   'settings.overview.ready': 'מוכן',
-  'settings.overview.setUp': 'מוגדר',
+  'settings.overview.setUp': 'הגדרה',
   'settings.overview.toAlign': 'לסנכרון',
-  'settings.overview.needed': 'נדרש',
+  'settings.overview.needed': 'נדרשת',
   'settings.overview.unavailable': 'לא זמין',
   'settings.overview.modelInstalled': 'המודל מותקן',
   'settings.overview.modelNotInstalled': 'המודל עדיין לא מותקן',
@@ -1149,14 +1140,14 @@ const messages: Record<string, string> = {
   'settings.libraries.rescanFailed': 'הסריקה מחדש נכשלה',
   'settings.libraries.pinnedBy': 'נקבע על ידי {name} בשרת.',
   'settings.libraries.alignmentFolderLede':
-    'היכן שהתזמונים נשמרים אחרי שספר סונכרן, כך שהם שורדים בנייה מחדש של הקונטיינר. זו התיקייה היחידה ש-{app} כותב אליה - יש לחבר אותה לקריאה וכתיבה. בלעדיה, התזמונים חיים בתוך הנתונים של האפליקציה עצמה, ובנייה מחדש לוקחת אותם איתה.',
+    'היכן שהתזמונים נשמרים אחרי שספר סונכרן, כך שהם שורדים בנייה מחדש של הקונטיינר. זו התיקייה היחידה ש-{app} כותב אליה, ולכן יש לחבר אותה לקריאה וכתיבה. בלעדיה, התזמונים נשמרים בנתונים של האפליקציה עצמה, ובנייה מחדש מוחקת אותם.',
   'settings.libraries.nothingSavedYet': 'עדיין שום דבר לא נשמר.',
   'settings.libraries.savedCount': '{n} שמורים · {size}',
   'settings.libraries.useExisting': 'שימוש בסנכרונים שכבר קיימים בתיקייה הזו',
   'settings.libraries.useExistingOnHint':
     '{n, plural, one {פעיל, הסנכרון השמור כאן מאומץ אחרי סריקה והספר הזה לא מתוזמן שוב.} two {פעיל, # הסנכרונים השמורים כאן מאומצים אחרי סריקה והספרים האלה לא מתוזמנים שוב.} other {פעיל, # הסנכרונים השמורים כאן מאומצים אחרי סריקה והספרים האלה לא מתוזמנים שוב.}}',
   'settings.libraries.useExistingHint':
-    'חל אחרי שסריקה מוצאת קבצים כאן - בדרך כלל הסריקה הראשונה של קונטיינר שנבנה מחדש.',
+    'חל אחרי שסריקה מוצאת קבצים כאן, בדרך כלל הסריקה הראשונה של קונטיינר שנבנה מחדש.',
   'settings.libraries.exportAll': 'שמירת כל הסנכרונים בתיקייה הזו',
   'settings.libraries.importExisting': 'ייבוא מה שכבר קיים שם',
   'settings.libraries.importStarted': 'מחפש סנכרונים שמורים',
@@ -1164,7 +1155,7 @@ const messages: Record<string, string> = {
   'settings.libraries.couldNotStart': 'לא ניתן היה להתחיל את זה.',
   'settings.libraries.couldNotSaveThat': 'לא ניתן היה לשמור את זה.',
   'settings.libraries.saveAndRescan': 'שמירת תיקיות וסריקה מחדש',
-  'settings.libraries.foldersSaved': 'התיקיות נשמרו - סורק מחדש',
+  'settings.libraries.foldersSaved': 'התיקיות נשמרו, סורק מחדש',
   'settings.libraries.couldNotSaveFolders': 'לא ניתן היה לשמור את התיקיות',
 
   'settings.appearance.title': 'מראה',
@@ -1175,14 +1166,14 @@ const messages: Record<string, string> = {
 
   'settings.alignment.title': 'סנכרון',
   'settings.alignment.lede':
-    'התאמת ספר לספר הקול שלו היא מה שמאפשר לך לעבור בין קריאה להאזנה באותו מקום. זה קורה פעם אחת לכל ספר, כאן על השרת הזה - שום שמע, טקסט או מטא-נתונים לא יוצאים ממנו.',
+    'התאמת ספר לספר הקול שלו מאפשרת לעבור בין קריאה להאזנה באותו מקום. זה קורה פעם אחת לכל ספר, כאן על השרת הזה, ושום שמע, טקסט או מטא-נתונים לא יוצאים ממנו.',
   'settings.alignment.download': 'הורדה',
   'settings.alignment.couldNotStartDownload': 'לא ניתן היה להתחיל את ההורדה.',
   'settings.alignment.removed': 'הוסר',
   'settings.alignment.couldNotRemove': 'לא ניתן היה להסיר אותו.',
   'settings.alignment.licenceNote':
     'מתאים לספרייה האישית שלך, לא לשירות בתשלום. כל השאר ב-{app} הוא AGPL-3.0.',
-  'settings.alignment.catalogOutOfDate': 'הקטלוג של השרת הזה לא מעודכן - יש לעדכן את {app}.',
+  'settings.alignment.catalogOutOfDate': 'הקטלוג של השרת הזה לא מעודכן. יש לעדכן את {app}.',
   'settings.alignment.runtimeMissing':
     'המודל מותקן, אך זמן הריצה שלו לא נטען, כך ששום דבר לא יכול להיות מסונכרן. תמונת ה-Docker כוללת אותו; בהתקנות אחרות יש לעיין ב-docs/self-hosting.md.',
   'settings.alignment.whenItRuns': 'מתי זה רץ',
@@ -1198,7 +1189,7 @@ const messages: Record<string, string> = {
   'settings.alignment.precision.exactBlurb':
     'שעות לספר במקום דקות. משתלם רק אם עוקבים אחרי הקריינות מילה במילה על העמוד.',
   'settings.alignment.behindNote':
-    'מעבר מקריאה להאזנה תמיד נוחת קצת מאחורי המקום שבו היית, לעולם לא קדימה - כך שמעבר לעולם לא משמיע לך משפט שעדיין לא קראת.',
+    'מעבר מקריאה להאזנה תמיד נוחת קצת לפני המקום שבו עצרת, כך שהקול לא ישמיע לך משפט שעדיין לא קראת.',
   'settings.alignment.languageTitle': 'שפה',
   'settings.alignment.fallbackLanguage': 'שפת ברירת מחדל',
   'settings.alignment.pinnedTag': '(env)',
@@ -1220,14 +1211,10 @@ const messages: Record<string, string> = {
   'settings.offline.title': 'אחסון לא מקוון',
   'settings.offline.usage': 'הדפדפן הזה משתמש ב-{usage} מתוך כ-{quota} הזמינים לספרים לא מקוונים.',
   'settings.offline.notReported': 'שימוש האחסון לא מדווח על ידי הדפדפן הזה.',
-  'settings.offline.perTitle': 'הורדות הן לכל כותר בנפרד ומפורשות - יש לנהל אותן מכל עמוד ספר.',
+  'settings.offline.perTitle': 'הורדות הן לכל כותר בנפרד ומפורשות. יש לנהל אותן מכל עמוד ספר.',
 
   'settings.jobs.title': 'פעילות ברקע',
   'settings.jobs.none': 'עדיין אין משימות רקע.',
-  'settings.jobs.type':
-    '{type, select, align {סנכרון לטקסט} model-download {הורדת מודל} scan {סריקת ספרייה} index-ebook {אינדוקס ספר אלקטרוני} index-audio {אינדוקס ספר קול} pair-scan {חיפוש זיווגים} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {הסתיים} failed {נכשל} cancelled {בוטל} running {פועל} other {בתור}}',
 
   'settings.account.title': 'חשבון',
   'settings.account.signedInAs': 'מחובר בתור',
@@ -1251,35 +1238,35 @@ const messages: Record<string, string> = {
   'settings.account.set': 'קביעה',
   'settings.account.otherDevicesHint': 'מכשירים אחרים מנותקים; זה נשאר מחובר.',
   'settings.account.proxyPasswordHint':
-    'אתה מתחבר דרך ספק הזהות שלך, כך שלחשבון הזה אין סיסמה משלו. הוספת אחת היא דרך חזרה פנימה אם הספק אי-פעם לא זמין - וגם מה שתשתמש בו אם האפליקציה תיפתח מעבר לו.',
+    'ההתחברות שלך נעשית דרך ספק הזהות, ולכן לחשבון הזה אין סיסמה משלו. כדאי להוסיף אחת כדרך חזרה פנימה אם הספק לא יהיה זמין, או אם האפליקציה תיפתח גם מחוץ לו.',
   'settings.account.noPasswordHint': 'לחשבון הזה עדיין אין סיסמה.',
   'settings.account.passwordChangedRevoked':
-    'הסיסמה שונתה - התנתק מ-{n, plural, one {# מכשיר אחר} two {# מכשירים אחרים} other {# מכשירים אחרים}}',
+    'הסיסמה שונתה, והחשבון נותק מ-{n, plural, one {# מכשיר אחר} two {# מכשירים אחרים} other {# מכשירים אחרים}}',
   'settings.account.passwordChanged': 'הסיסמה שונתה',
-  'settings.account.passwordSet': 'הסיסמה נקבעה - עכשיו אפשר להתחבר בלי ספק הזהות שלך',
+  'settings.account.passwordSet': 'הסיסמה נקבעה. עכשיו אפשר להתחבר בלי ספק הזהות שלך',
   'settings.account.wrongCurrentPassword': 'הסיסמה הנוכחית שגויה',
   'settings.account.couldNotChangePassword': 'לא ניתן היה לשנות את הסיסמה',
 
   'settings.sharing.title': 'שיתוף',
   'settings.sharing.lede':
-    'מאיפה אנשים מגיעים לספרייה הזו מחוץ לרשת שלך. קישורי הזמנה נבנים ממנה, כך שהיא זו שגורמת להזמנה לעבוד עבור מי שאתה שולח אותה אליו.',
+    'הכתובת שדרכה מגיעים לספרייה הזו מחוץ לרשת שלך. קישורי הזמנה נבנים ממנה, ורק איתה הזמנה תעבוד אצל מי שמקבל אותה.',
   'settings.sharing.publicAddress': 'כתובת ציבורית',
   'settings.sharing.emptyHint':
-    'ריק זה בסדר לספרייה שרק אתה משתמש בה: קישורי הזמנה ישתמשו בכל כתובת שבה תהיה נמצא.',
+    'אפשר להשאיר ריק אם הספרייה בשימושך בלבד: קישורי הזמנה ישתמשו בכתובת הפתוחה בדפדפן.',
   'settings.sharing.localHint':
     'הכתובת הזו עובדת רק ברשת שלך, כך שהזמנה שנבנית ממנה לא תיפתח לאף אחד אחר.',
   'settings.sharing.usedHint': 'קישורי הזמנה ישתמשו בכתובת הזו.',
 
   'settings.keys.title': 'גישת סוכן',
   'settings.keys.lede':
-    'מפתח מאפשר למשהו אחר - עוזר, סקריפט - לראות את הספרייה שלך, הרשימות שלך ועד כמה התקדמת. הוא יכול רק לקרוא: הוא לא יכול לשנות שום דבר, והוא לא יכול להוריד את הספרים עצמם.',
+    'מפתח מאפשר למשהו אחר, כמו עוזר או סקריפט, לראות את הספרייה שלך, את הרשימות שלך וכמה התקדמת. הוא יכול רק לקרוא: הוא לא יכול לשנות שום דבר, והוא לא יכול להוריד את הספרים עצמם.',
   'settings.keys.defaultName': 'סוכן',
   'settings.keys.couldNotCreate': 'לא ניתן היה ליצור את המפתח.',
   'settings.keys.copyNow': 'יש להעתיק את זה עכשיו.',
   'settings.keys.notShownAgain': 'הוא לא יוצג שוב.',
   'settings.keys.copy': 'העתקה',
   'settings.keys.copied': 'המפתח הועתק',
-  'settings.keys.copyFailed': 'לא ניתן היה להעתיק - יש לבחור אותו ידנית',
+  'settings.keys.copyFailed': 'לא ניתן היה להעתיק. יש לבחור אותו ידנית',
   'settings.keys.lastUsed': 'שימוש אחרון {when}',
   'settings.keys.neverUsed': 'מעולם לא נעשה בו שימוש',
   'settings.keys.revoke': 'ביטול',
@@ -1287,7 +1274,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'לא ניתן היה לבטל אותו.',
   'settings.keys.namePlaceholder': 'למה זה משמש? למשל Claude Code',
   'settings.keys.creating': 'יוצר…',
-  'settings.keys.newKey': 'מפתח חדש',
   'settings.keys.connect': 'חיבור סוכן',
   'settings.keys.preparing': 'מכין…',
   'settings.keys.manualKey': 'או ליצור מפתח ידנית, בשביל סקריפט',
@@ -1320,14 +1306,14 @@ const messages: Record<string, string> = {
     '{color, select, amber {רק הדגשות בענבר} rose {רק הדגשות בוורד} plum {רק הדגשות בשזיף} sky {רק הדגשות בתכלת} sand {רק הדגשות בחול} other {רק הדגשות ב{color}}}',
   'notes.emptyTitle': 'עדיין שום דבר לא מסומן',
   'notes.emptyBody':
-    'יש לבחור קטע תוך כדי קריאה כדי להדגיש אותו או לכתוב הערה, ולהקיש על הסרט כדי לסמן עמוד. כל מה שאתה מסמן נוחת כאן.',
+    'יש לבחור קטע תוך כדי קריאה כדי להדגיש אותו או לכתוב הערה, ולהקיש על הסרט כדי לסמן עמוד. כל הסימונים שלך יופיעו כאן.',
   'notes.openLibrary': 'פתיחת הספרייה',
   'notes.noMatch': 'שום דבר לא תואם לזה.',
   'notes.openIn':
     '{kind, select, note {פתיחת ההערה ב-{title}} highlight {פתיחת ההדגשה ב-{title}} bookmark {פתיחת הסימנייה ב-{title}} other {פתיחת הסימון ב-{title}}}',
   'notes.bookmarkedPage': 'עמוד מסומן',
   'notes.markedPassage': 'קטע מסומן',
-  'notes.deleteFailed': 'לא ניתן היה למחוק - אולי אין לך חיבור?',
+  'notes.deleteFailed': 'לא ניתן היה למחוק. אולי אין לך חיבור?',
 
   // whatsnew
   'whatsnew.eyebrow': 'גרסה {version}',
@@ -1400,7 +1386,7 @@ const messages: Record<string, string> = {
   'settings.apps.custom': 'משהו אחר',
   'settings.apps.smart': 'אינטגרציה חכמה',
   'settings.apps.smartHint':
-    'קריאת האפליקציה הזו דרך ה-API שלה - התקדמות משותפת, שליחה בלחיצה אחת, הכול. עדיין לא נבנה; בינתיים הכתובת היא רק קישור.',
+    'קריאת האפליקציה הזו דרך ה-API שלה: התקדמות משותפת, שליחה בלחיצה אחת, הכול. עדיין לא נבנה; בינתיים הכתובת היא רק קישור.',
   'settings.apps.soon': 'בקרוב',
   'settings.apps.saved': 'האפליקציות נשמרו.',
   'settings.apps.invalidUrl': 'הכתובת הזו צריכה להתחיל ב-http:// או ב-https://.',
@@ -1413,7 +1399,7 @@ const messages: Record<string, string> = {
 
   // stats
   'stats.lead.week':
-    '{seconds, select, zero {עדיין שום דבר השבוע.} other {השבוע: {time} ב-{sittings, plural, one {# ישיבה} two {# ישיבות} other {# ישיבות}}, ב-{days, plural, one {# יום} two {# ימים} other {# ימים}} מתוך שבעה.}}',
+    '{seconds, select, zero {עדיין שום דבר השבוע.} other {השבוע: {time} ב-{sittings, plural, one {# ישיבה} two {# ישיבות} other {# ישיבות}}, {days, plural, one {ביום אחד} two {ביומיים} other {ב-# ימים}} מתוך שבעה.}}',
   'stats.lead.empty': 'עדיין אין מה להראות.',
   'stats.lead.emptyBody':
     'יש לקרוא או להאזין קצת ולחזור לכאן. כל ישיבת קריאה נספרת מהרגע שפותחים ספר, בכל מכשיר.',
@@ -1423,21 +1409,20 @@ const messages: Record<string, string> = {
   'stats.figure.thisWeek': 'השבוע',
   'stats.figure.sittings': 'ישיבות',
   'stats.figure.streak': 'רצף',
-  'stats.figure.streakDays': '{n, plural, one {# יום} two {# ימים} other {# ימים}}',
+  'stats.figure.streakDays': '{n, plural, one {יום אחד} two {יומיים} other {# ימים}}',
   'stats.figure.streakToday': 'קראת היום',
   'stats.figure.streakKeep': 'יש לקרוא היום כדי לשמור עליו',
-  'stats.figure.longest': 'הרצף הארוך ביותר: {n, plural, one {# יום} two {# ימים} other {# ימים}}',
+  'stats.figure.longest':
+    'הרצף הארוך ביותר: {n, plural, one {יום אחד} two {יומיים} other {# ימים}}',
   'stats.when.title': 'מתי קוראים',
   'stats.when.lede': 'כל ישיבת קריאה מ-{days} הימים האחרונים, לפי יום בשבוע ושעה.',
   'stats.when.less': 'פחות',
   'stats.when.more': 'יותר',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'ימי חול',
-  'stats.when.weekends': 'סופי שבוע',
   'stats.when.split': '{weekdayPct}% מהקריאה שלך היא בימי חול, {weekendPct}% בסוף השבוע.',
   'stats.best.title': 'הזמן הכי טוב שלך לקריאה',
   'stats.best.collecting':
-    'עדיין אוספים נתונים. אחרי {days, plural, one {עוד # יום} two {עוד # ימים} other {עוד # ימים}} עם ספר פתוח, העמוד הזה יראה מתי קוראים הכי טוב.',
+    'עדיין אוספים נתונים. אחרי {days, plural, one {עוד יום אחד} two {עוד יומיים} other {עוד # ימים}} עם ספר פתוח, העמוד הזה יראה מתי קוראים הכי טוב.',
   'stats.best.collectingSittings':
     'עדיין אוספים נתונים. עוד כמה ישיבות קריאה והעמוד הזה יראה מתי קוראים הכי טוב.',
   'stats.best.window': 'קוראים הכי טוב בין {from} ל-{to}.',
@@ -1445,7 +1430,7 @@ const messages: Record<string, string> = {
     'ישיבות קריאה שם נמשכות בערך {minutes} דקות, {pct}% יותר מהממוצע שלך.',
   'stats.best.sittingUsual': 'ישיבות קריאה שם נמשכות בערך {minutes} דקות, קרוב לממוצע שלך.',
   'stats.best.sittingShorter':
-    'ישיבות קריאה שם נמשכות בערך {minutes} דקות, קצת פחות מהממוצע שלך - אבל יש יותר מהן.',
+    'ישיבות קריאה שם נמשכות בערך {minutes} דקות, קצת פחות מהממוצע שלך, אבל יש יותר מהן.',
   'stats.best.paceFaster': 'באותו חלון זמן גם מסיימים ספר {pct}% יותר מהר.',
   'stats.best.paceUsual': 'הקצב שלך שם קרוב לרגיל שלך.',
   'stats.best.paceSlower': 'קוראים שם קצת יותר לאט, וזה לרוב סימן לקריאה יותר קשובה.',
@@ -1456,8 +1441,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'קריאה',
   'stats.split.listening': 'האזנה',
   'stats.split.words': '{n, plural, one {# מילה נקראה} two {# מילים נקראו} other {# מילים נקראו}}',
-  'stats.split.wordsUnknown':
-    'מילים נספרות רק לספרים שהשרת יודע את אורכם; אף לא אחד מספרי השבוע היה כזה.',
   'stats.split.pace': 'בערך {n} מילים בדקה',
   'stats.split.sitting': 'ישיבת קריאה טיפוסית נמשכת {time}; הארוכה ביותר הייתה {longest}.',
   'stats.books.title': 'בעיצומם',
@@ -1478,7 +1461,7 @@ const messages: Record<string, string> = {
   'stats.alltime.finished': 'ספרים שהושלמו',
   'stats.alltime.truncated': 'מוצגות הישיבות האחרונות; הישנות יותר עדיין נספרות בסך הכול.',
   'stats.strip.title': 'השבוע שלך',
-  'stats.strip.empty': 'הסטטיסטיקות של הקריאה שלך יופיעו כאן.',
+  'stats.strip.sittings': '{n, plural, one {# ישיבה} two {# ישיבות} other {# ישיבות}}',
   'stats.strip.open': 'צפייה בסטטיסטיקות שלך',
 
   // friends
@@ -1494,8 +1477,8 @@ const messages: Record<string, string> = {
   'friends.bar.show': 'הצגת {name} על פס ההתקדמות שלי',
   'friends.title': 'חברים',
   'friends.lede':
-    'כולם כאן כבר חולקים את הספרייה. חבר יכול גם לראות באיזה ספר אתה נמצא, ולשים ספר לפניך.',
-  'friends.loadFailed': 'לא ניתן היה לטעון את החברים שלך - יש לבדוק את החיבור.',
+    'כולם כאן כבר חולקים את הספרייה. חברים יכולים גם לראות איפה עצרת בספר, ולהמליץ לך על ספרים.',
+  'friends.loadFailed': 'לא ניתן היה לטעון את החברים שלך. יש לבדוק את החיבור.',
   'friends.empty.title': 'עדיין אין כאן אף אחד אחר',
   'friends.empty.body':
     'חברים הם חשבונות אחרים בשרת הזה. מנהל יכול להוסיף אנשים תחת הגדרות → אנשים.',
@@ -1534,10 +1517,10 @@ const messages: Record<string, string> = {
   'friends.requests.accept': 'קבל',
   'friends.requests.decline': 'דחה',
   'friends.requests.cancel': 'ביטול הבקשה',
-  'friends.requests.nowFriends': 'אתה ו-{name} עכשיו חברים',
+  'friends.requests.nowFriends': 'נוצרה חברות עם {name}',
   'friends.requests.declined': 'הבקשה נדחתה',
   'friends.requests.cancelled': 'הבקשה בוטלה',
-  'friends.requests.failed': 'זה לא עבר - יש לבדוק את החיבור.',
+  'friends.requests.failed': 'זה לא עבר. יש לבדוק את החיבור.',
   'friends.people.title': 'אנשים בשרת הזה',
   'friends.people.add': 'הוספת חבר',
   'friends.people.sent': 'הבקשה נשלחה ל-{name}',
@@ -1545,16 +1528,16 @@ const messages: Record<string, string> = {
   'friends.settings.title': 'שיתוף',
   'friends.settings.share': 'שיתוף ההתקדמות שלי בקריאה עם חברים',
   'friends.settings.shareHint':
-    'חברים רואים באיזה ספר אתה נמצא וכמה התקדמת - אף פעם לא את ההערות, ההדגשות או הסימניות שלך.',
+    'חברים רואים איזה ספר פתוח אצלך וכמה התקדמת, אבל אף פעם לא את ההערות, ההדגשות או הסימניות שלך.',
   'friends.settings.saveFailed': 'לא ניתן היה לשמור.',
   'friends.recommend.title': 'המלצה ל-{name}',
   'friends.recommend.search': 'חיפוש בספרייה',
   'friends.recommend.searchLabel': 'חיפוש ספר להמלצה',
   'friends.recommend.noMatch': 'שום דבר לא תואם לזה.',
-  'friends.recommend.moreHint': 'מוצגים {n} הראשונים - אפשר להקליד כדי לצמצם.',
+  'friends.recommend.moreHint': 'מוצגים {n} הראשונים. אפשר להקליד כדי לצמצם.',
   'friends.recommend.change': 'שינוי ספר',
   'friends.recommend.noteLabel': 'שורה שתלווה אותו',
-  'friends.recommend.notePlaceholder': 'לא חובה - למה הם עשויים לאהוב אותו',
+  'friends.recommend.notePlaceholder': 'לא חובה: למה הם עשויים לאהוב אותו',
   'friends.recommend.send': 'המלצה',
   'friends.recommend.sending': 'שולח…',
   'friends.recommend.sent': '{title} הומלץ ל-{name}',
@@ -1586,7 +1569,7 @@ const messages: Record<string, string> = {
   'pairs.tab.dismissed': 'נדחים',
   'pairs.tab.lede':
     '{tab, select, suggested {מהדורות של ספר אלקטרוני וספר קול שנראות כמו אותה יצירה. אישור מקשר ומסנכרן אותן; דחייה משאירה אותן תחת נדחים.} linked {כל זוג בספרייה, עם מצב הסנכרון שלו. זוגות מסונכרנים עוברים בין המהדורות באותה נקודה.} unpaired {ספרים בלי מהדורה אחרת בספרייה. אם התאמה פוספסה, יש לקשר אחת ידנית.} other {הצעות שנדחו. הן ממתינות כאן לשינוי דעת אפשרי.}}',
-  'pairs.filterLabel': 'הצג',
+  'pairs.filterLabel': 'הצגה',
   'pairs.filter.all': 'הכול',
   'pairs.filter.attention': 'דורש תשומת לב',
   'pairs.filter.ready': 'מוכן לסנכרון',
@@ -1654,7 +1637,7 @@ const messages: Record<string, string> = {
   'notes.export.text.large': 'גדול',
   'notes.export.summary': '{counts} · {scope}',
   'notes.export.summary.colours': 'רק {list}',
-  'notes.export.nothing': 'אין מה לייצא - סמן לפחות סוג אחד של סימון.',
+  'notes.export.nothing': 'אין מה לייצא. יש לסמן לפחות סוג אחד.',
   'notes.export.go': 'ייצוא',
   'notes.export.apply': 'החל',
   'notes.export.figure.highlights': '{n, plural, one {הדגשה} two {הדגשות} other {הדגשות}}',
@@ -1672,7 +1655,7 @@ const messages: Record<string, string> = {
   'notes.export.more':
     '{n, plural, one {עוד # עמוד ב-PDF} two {עוד # עמודים ב-PDF} other {עוד # עמודים ב-PDF}}',
   'notes.export.failed': 'לא ניתן היה ליצור את העמודים. בדוק את החיבור ונסה שוב.',
-  'notes.export.busy': 'השרת יוצר כרגע PDF אחר. נסה שוב בעוד רגע.',
+  'notes.export.busy': 'השרת יוצר כרגע PDF אחר. כדאי לנסות שוב בעוד רגע.',
   'notes.export.include.chapters': 'שמות הפרקים',
   'notes.export.include.chaptersHint': 'כל פרק שסימנת נפתח בשמו.',
   'notes.export.notice.bookOrder': 'שמות הפרקים הולכים לפי סדר הספר, ולכן הסימונים כעת בסדר הספר.',
@@ -1696,7 +1679,7 @@ const messages: Record<string, string> = {
   'reader.select.continue': 'המשך הבחירה',
   'reader.select.continueArmed': 'יש להקיש היכן שזה נגמר',
   'reader.share.text': 'הנה מה שקראתי ב-{title}:\n\n„{quote}”\n\n{url}',
-  'reader.share.copied': 'הועתק - אפשר להדביק בכל מקום',
+  'reader.share.copied': 'הועתק. אפשר להדביק בכל מקום',
   'reader.toast.copyFailed': 'לא ניתן היה להעתיק',
 
   // people
@@ -1708,23 +1691,23 @@ const messages: Record<string, string> = {
   'people.joinRequests.when': 'ביקש/ה {when}',
   'people.joinRequests.approve': 'אישור',
   'people.joinRequests.decline': 'דחייה',
-  'people.joinRequests.approved': 'אושר - עכשיו כדאי לשלוח להם את הקישור',
-  'people.joinRequests.waiting': 'אושר - עוד לא נרשמו',
+  'people.joinRequests.approved': 'אושר. עכשיו כדאי לשלוח להם את הקישור',
+  'people.joinRequests.waiting': 'אושר, עוד לא נרשמו',
   'people.joinRequests.linkUntil': 'הקישור בתוקף עד {date}',
   'people.joinRequests.sendLink': 'שליחת הקישור',
   'people.joinRequests.approveTitle': 'אישור הכניסה של {name}',
   'people.joinRequests.approveLede':
-    'ייפתח להם חשבון קורא עם {email}. אחר כך אפשר לשלוח להם את הקישור - בדוא״ל, בהודעה, או להקריא להם את הקוד.',
+    'ייפתח להם חשבון קורא עם {email}. אחר כך אפשר לשלוח להם את הקישור בדוא״ל או בהודעה, או להקריא להם את הקוד.',
   'people.joinRequests.languageHint':
     'דף ההרשמה, ההזמנה ו-ReadPort עצמו יהיו בשפה הזו. בהתחלה זו השפה שבה הם ביקשו.',
   'people.joinRequests.approveConfirm': 'אישור וקבלת הקישור',
   'people.joinRequests.declined': 'הבקשה נדחתה',
-  'people.joinRequests.failed': 'זה לא עבר - יש לבדוק את החיבור.',
+  'people.joinRequests.failed': 'זה לא עבר, יש לבדוק את החיבור.',
 
   // stats
   'stats.focus.title': 'אחיזה בחוט',
   'stats.focus.lede':
-    'חזרה של עמוד או שניים אחורה היא קריאה חוזרת: החוט התפוגג לרגע וחזרת אליו. גם קוראים קשובים עושים את זה - זה עוסק במתי זה קורה הכי פחות.',
+    'חזרה של עמוד או שניים אחורה היא קריאה חוזרת: החוט אבד לרגע וחזרת אליו. גם קוראים קשובים עושים את זה. כאן רואים מתי זה קורה הכי פחות.',
   'stats.focus.collecting':
     'עדיין אוספים נתונים. ברגע שכמה ישיבות קריאה נוספות יכללו חזרה לחוט, העמוד הזה יגיד מתי אוחזים בחוט הכי טוב.',
   'stats.focus.week':
@@ -1753,7 +1736,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'יש לבחור ולהעתיק את הקישור',
   'share.sheet.native': 'שיתוף…',
   'share.sheet.text': '{name} שיתף/ה איתך את {title} ב-ReadPort',
-  'share.sheet.creating': 'יוצר קישור…',
   'share.sheet.failed': 'לא ניתן היה ליצור קישור כרגע.',
   'share.page.checking': 'בודק את הקישור…',
   'share.page.invalidTitle': 'קישור השיתוף הזה כבר לא בתוקף',
@@ -1777,14 +1759,14 @@ const messages: Record<string, string> = {
   'share.join.email': 'אימייל',
   'share.join.name': 'השם שלך',
   'share.join.message': 'שורה למנהל/ת',
-  'share.join.messagePlaceholder': 'לא חובה - מי אתה, איך אתה מכיר אותם',
+  'share.join.messagePlaceholder': 'לא חובה: שם, ואיך אתם מכירים',
   'share.join.send': 'שליחת הבקשה',
   'share.join.sending': 'שולח…',
   'share.join.failed': 'לא ניתן היה לשלוח את הבקשה. האם השרת זמין?',
-  'share.join.tooMany': 'יותר מדי בקשות ממקום זה - יש לנסות שוב מאוחר יותר.',
+  'share.join.tooMany': 'יותר מדי בקשות ממקום זה. יש לנסות שוב מאוחר יותר.',
   'share.join.pendingTitle': 'הבקשה נשלחה',
   'share.join.pendingBody':
-    'הבקשה ממתינה לאישור מנהל/ת. יישלח אליך קישור - או שאפשר להשאיר את הדף הזה פתוח והוא ימשיך מכאן.',
+    'הבקשה ממתינה לאישור מנהל/ת. יישלח אליך קישור, או שאפשר להשאיר את הדף הזה פתוח והוא ימשיך מכאן.',
   'share.join.pendingAs': 'ביקשת עם כתובת האימייל {email}',
   'share.join.notYou': 'לא את/ה? אפשר לבקש עם כתובת אחרת',
   'share.join.declinedTitle': 'לא הפעם',
@@ -1829,18 +1811,18 @@ const messages: Record<string, string> = {
   'library.book.downloadFiles': 'הורדת קבצים…',
   'library.book.downloadFilesTitle': 'הורדת קבצים',
   'library.book.downloadFileHint': 'קובץ הספר עצמו, נשמר במכשיר הזה',
-  'library.offline.save': 'שמור לא מקוון',
+  'library.offline.save': 'שמירה למכשיר',
   'library.offline.saving': 'שומר לא מקוון',
   'library.offline.saved': 'נשמר לא מקוון',
-  'library.offline.saveLabel': 'שמור לא מקוון כדי לפתוח בלי חיבור',
-  'library.offline.retryLabel': 'שמור לא מקוון - הניסיון האחרון נכשל',
+  'library.offline.saveLabel': 'שמירה למכשיר, לפתיחה בלי חיבור',
+  'library.offline.retryLabel': 'שמירה למכשיר (הניסיון האחרון נכשל)',
   'library.offline.savingPct': 'שומר לא מקוון, {pct}',
-  'library.offline.savedManage': 'נשמר לא מקוון - ניהול העותק הלא מקוון',
+  'library.offline.savedManage': 'נשמר לא מקוון. ניהול העותק הלא מקוון',
   'library.offline.askTitle': 'לשמור לא מקוון?',
   'library.offline.starting': 'שומר לא מקוון…',
   'library.offline.startingBoth': 'שומר את שתי המהדורות לא מקוון…',
   'library.offline.saveBoth':
-    'שמור את שתי המהדורות לא מקוון{hasSize, select, true { ({size})} other {}}',
+    'שמירת שתי המהדורות למכשיר{hasSize, select, true { ({size})} other {}}',
   // shelves
   'shelves.hidden': 'הוסתרו',
 
@@ -1870,8 +1852,8 @@ const messages: Record<string, string> = {
   'library.offline.pill': 'שומר לא מקוון',
   'library.offline.pillLabel': 'שומר את {title} לא מקוון, {pct}. יש לפתוח את הספר.',
   'library.offline.pillMore': '+{n} נוספים',
-  'library.hidden.tool': 'הסתר',
-  'library.hidden.toolHint': 'הסתר את הספר הזה מכולם חוץ ממנהלים',
+  'library.hidden.tool': 'הסתרה',
+  'library.hidden.toolHint': 'הסתרת הספר הזה מכולם חוץ ממנהלים',
   'library.hidden.askTitle': 'להסתיר מקוראים?',
   'library.hidden.askLede': 'רק מנהלים יראו את {title}.',
   'library.hidden.askShelves': 'הוא נעלם מהספרייה, מהחיפוש, מהמדפים ומרשימות הקריאה של כל האחרים.',
@@ -1880,12 +1862,12 @@ const messages: Record<string, string> = {
   'library.hidden.askKept':
     'שום דבר לא נמחק. ההתקדמות, ההערות והמדפים של הקוראים חוזרים כשמציגים אותו שוב.',
   'library.hidden.askPair': 'הספר האלקטרוני וספר הקול מוסתרים יחד.',
-  'library.hidden.confirm': 'הסתר את הספר',
+  'library.hidden.confirm': 'הסתרת הספר',
   'library.hidden.done': 'הוסתר. רק מנהלים יכולים לראות אותו עכשיו.',
   'library.hidden.noteTitle': 'מוסתר מקוראים',
   'library.hidden.noteBy': 'רק מנהלים יכולים לראות את הספר הזה. {name} הסתיר/ה אותו {when}.',
   'library.hidden.noteWhen': 'רק מנהלים יכולים לראות את הספר הזה. הוסתר {when}.',
-  'library.hidden.show': 'הצג לכולם',
+  'library.hidden.show': 'הצגה לכולם',
   'library.hidden.shown': 'כולם יכולים לראות אותו שוב.',
   'library.hidden.failed': 'לא ניתן היה לשנות מי רואה את הספר הזה.',
   'library.hidden.badge': 'מוסתר מקוראים',
@@ -1944,7 +1926,7 @@ const messages: Record<string, string> = {
   'translations.toast.linked': 'המהדורה ב-{language} קושרה',
   'translations.toast.unlinked': 'קישור המהדורה ב-{language} בוטל',
   'translations.toast.dismissed': 'היא לא תוצע שוב',
-  'translations.toast.failed': 'לא ניתן היה לשנות את הקישור. נסה שוב.',
+  'translations.toast.failed': 'לא ניתן היה לשנות את הקישור. כדאי לנסות שוב.',
   'translations.error.sameLanguage':
     'הספר הזה באותה שפה. הספר האלקטרוני וספר הקול שלו מזווגים, לא מקושרים.',
   'translations.error.sameTitle': 'זהו אותו ספר בפורמט אחר: הם כבר מזווגים.',
@@ -1966,7 +1948,8 @@ const messages: Record<string, string> = {
   'translations.peek.showIn': 'הצגה ב-{language}',
   'translations.peek.title': 'ב-{language}',
   'translations.peek.loading': 'מחפש את הקטע…',
-  'translations.peek.notMatched': 'שתי המהדורות עדיין בהתאמה פסקה אחר פסקה. נסה שוב בעוד דקה.',
+  'translations.peek.notMatched':
+    'שתי המהדורות עדיין בהתאמה פסקה אחר פסקה. כדאי לנסות שוב בעוד דקה.',
   'translations.peek.approximate': 'בערך כאן: לקטע הזה אין מקבילה מדויקת.',
   'translations.peek.continue': 'המשך מכאן ב-{language}',
   'translations.peek.failed': 'לא ניתן היה למצוא את הקטע.',
@@ -1982,8 +1965,8 @@ const messages: Record<string, string> = {
   'library.lang.search': 'חיפוש בשפות',
   'library.lang.clear': 'ניקוי החיפוש',
   'library.lang.noMatch': 'אין שפה בשם הזה בספרייה הזו.',
-  'library.book.aboutMore': 'הצג עוד',
-  'library.book.aboutLess': 'הצג פחות',
+  'library.book.aboutMore': 'עוד',
+  'library.book.aboutLess': 'פחות',
   'library.cover.suggested': 'מוצעת',
   'library.cover.suggestedAlt': 'כריכה מוצעת ל{title}',
   'library.cover.from': 'מ-{source}',
@@ -2117,27 +2100,27 @@ const messages: Record<string, string> = {
   'library.pairing.pairInstead': 'קישור במקום זאת',
   'library.pairing.moveAsk': 'הוא מזווג עם „{title}”. לקשר אותו לספר הזה במקום זאת?',
   'library.pairing.replaceAsk': 'הספר הזה מזווג עם „{title}”. לקשר אותו לזה במקום זאת?',
-  'library.pairing.showAll': 'הצג הכול ({n})',
+  'library.pairing.showAll': 'הצגת הכול ({n})',
   'library.pairing.allPairs': 'כל זוג בספרייה, בעמוד הזיווג',
   'library.pairing.loadFailed': 'לא ניתן היה לטעון את הספרים לקישור.',
-  'library.pairing.toast.paired': 'קושר עם „{title}” - הסנכרון בתור.',
+  'library.pairing.toast.paired': 'קושר עם „{title}”. הסנכרון בתור.',
   'library.pairing.toast.unpaired': 'הזיווג בוטל',
   'library.pairing.toast.dismissed': 'סומן כלא התאמה',
   'library.pairing.toast.failed': 'לא ניתן היה לשנות את הזיווג.',
   // library
   'library.edit.button': 'עריכה',
-  'library.edit.buttonHint': 'בחר כמה ספרים ושנה אותם יחד',
+  'library.edit.buttonHint': 'בחירת כמה ספרים ושינוי שלהם יחד',
   'library.edit.toolbar':
     '{n, plural, one {עריכת # ספר} two {עריכת # ספרים} other {עריכת # ספרים}}',
   'library.edit.pick': 'יש להקיש על ספרים כדי לבחור אותם',
   'library.edit.selected':
     '{n, plural, one {# ספר נבחר} two {# ספרים נבחרים} other {# ספרים נבחרים}}',
-  'library.edit.selectAll': 'בחר הכל',
+  'library.edit.selectAll': 'בחירת הכול',
   'library.edit.selectNone': 'נקה בחירה',
   'library.edit.language': 'שפה',
   'library.edit.remove': 'הסרה מהמדף',
-  'library.edit.hide': 'הסתר',
-  'library.edit.show': 'הצג',
+  'library.edit.hide': 'הסתרה',
+  'library.edit.show': 'הצגה',
   'library.edit.languageTitle':
     '{n, plural, one {שפה: # ספר} two {שפה: # ספרים} other {שפה: # ספרים}}',
   'library.edit.languageAuto': 'אוטומטי',

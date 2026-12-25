@@ -8,6 +8,7 @@ import {
   type ProgressState,
 } from '@readport/shared';
 import { api, ApiError, isOffline } from '../api/client';
+import { timeoutSignal } from '../lib/timeout';
 import {
   clearProgressStores,
   deletePendingEvent,
@@ -208,13 +209,6 @@ export async function claimProgressQueue(userId: string): Promise<void> {
   failures = 0;
 }
 
-type Listener = () => void;
-const listeners = new Set<Listener>();
-export function onProgressSync(fn: Listener): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
-}
-
 /**
  * Something a surface should tell the reader about, because the engine has
  * silently stopped doing what they expect of it.
@@ -265,7 +259,6 @@ export async function resetBookProgress(bookId: string): Promise<void> {
       ),
     );
     knownRevision.delete(bookId);
-    listeners.forEach((listener) => listener());
   } finally {
     resetting.delete(bookId);
   }
@@ -541,7 +534,6 @@ async function handleAck(ack: ProgressAck, sent: ProgressEvent[]): Promise<void>
     if ((activeGenerations.get(state.bookId) ?? 0) === (state.generation ?? 0))
       knownRevision.set(state.bookId, state.revision);
   }
-  listeners.forEach((l) => l());
 
   // Another session took the claim - a phone opened the book to look at it
   // - and the heartbeats this visible surface has been sending since are
@@ -659,6 +651,8 @@ export async function flushPending(
       method: 'POST',
       body: envelope(events, owner),
       keepalive: useKeepalive,
+      // One batch on a stalled connection must not hold up every one after it.
+      signal: timeoutSignal(20_000),
     });
     failures = 0;
     nextFlushAllowedAt = 0;
@@ -701,6 +695,9 @@ export async function resumeLocator(
   try {
     const res = await api<{ state: ProgressState | null; generation?: number }>(
       `/api/progress/${bookId}`,
+      // A book on this device opens at the place this device knows, rather
+      // than wait on a connection that never answers.
+      { signal: timeoutSignal(5000) },
     );
     served = { state: res.state ?? null, generation: res.generation ?? res.state?.generation ?? 0 };
     await mergeProgressSnapshot(bookId, served.generation, served.state);

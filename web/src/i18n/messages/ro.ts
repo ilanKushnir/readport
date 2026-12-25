@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Șterge',
   'common.remove': 'Elimină',
   'common.retry': 'Încearcă din nou',
+  'common.loadFailed': 'Nu s-a putut încărca acum.',
   'common.back': 'Înapoi',
   'common.continue': 'Continuă',
   'common.edit': 'Editează',
   'common.loading': 'Se încarcă',
   'common.dismiss': 'Ascunde',
-  'common.yes': 'Da',
-  'common.no': 'Nu',
   'common.unknown': 'Necunoscut',
   'common.ebook': 'Carte electronică',
   'common.audiobook': 'Carte audio',
@@ -513,16 +512,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Limba a fost setată la {name}',
   'library.book.languageAuto': 'Limba urmează din nou fișierul',
   'library.book.languageFailed': 'Limba nu a putut fi schimbată.',
-  'library.pair.handoffReady':
-    'Trecerea citit/ascultat este gata - {pct}% dintre propoziții comută exact; restul este aproximativ sau indisponibil.',
-  'library.pair.candidate':
-    'A fost găsită o posibilă ediție corespondentă - revizuiește-o în Asociere.',
-  'library.pair.linkedUnaligned':
-    'Ediția asociată a fost legată. Comutarea între text și audio nu este disponibilă până la finalizarea alinierii.',
-  'library.pair.unalignedNote':
-    'Neliniată încă - comutarea între ediții nu este disponibilă până la finalizarea alinierii.',
-  'library.pair.manualLinkNote':
-    'Alege o carte electronică și o carte audio ale aceleiași opere. Alinierea rulează după legare; comutarea între ediții nu este disponibilă până la finalizarea alinierii.',
   'library.pair.switchUnaligned':
     'Deții și {kind, select, ebook {cartea audio} other {cartea electronică}}. Cronometrarea celor două împreună nu s-a terminat, așa că trecerea între ele va porni de la început deocamdată.',
   'library.download.inProgress': 'Descărcări în curs',
@@ -647,7 +636,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Oprește citirea pe măsură',
   'reader.readAlong.audiobookFailed': 'Cartea audio nu a putut fi încărcată.',
-  'reader.readAlong.playFailed': 'Acest fișier audio nu a putut fi redat.',
   'reader.readAlong.formatFailed': 'Acest format audio nu a putut fi redat de browserul tău.',
   'reader.readAlong.hint': 'Citire pe măsură - atinge orice rând pentru a muta vocea acolo',
   'reader.readAlong.stillLoading': 'Narațiunea încă se încarcă.',
@@ -865,6 +853,8 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Semnul de carte nu a putut fi șters.',
   'player.toast.finished': 'Terminată - bravo',
   'player.toast.playbackBlocked': 'Redare blocată - apasă din nou pe redare',
+  'player.toast.connectionLost':
+    'Conexiunea s-a întrerupt. Apasă pe redare pentru a încerca din nou.',
   'player.handoff.startingBefore':
     '{n, plural, one {Începe cu # secundă înainte de poziția ta de citire, ca să nu se dezvăluie nimic} few {Începe cu # secunde înainte de poziția ta de citire, ca să nu se dezvăluie nimic} other {Începe cu # de secunde înainte de poziția ta de citire, ca să nu se dezvăluie nimic}}',
   'player.handoff.fromPosition': 'Continuă de la poziția ta de citire',
@@ -1108,15 +1098,14 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} aliniate',
   'settings.overview.processing': 'Procesare',
   'settings.overview.running': 'în desfășurare',
-  'settings.overview.idle': 'inactiv',
   'settings.overview.waiting': '{n} în așteptare',
   'settings.overview.failed': '{n} eșuate',
   'settings.overview.aligningNewMatches': 'Se aliniază potrivirile noi',
   'settings.overview.manual': 'Manual',
   'settings.overview.ready': 'Gata',
-  'settings.overview.setUp': 'Configurat',
+  'settings.overview.setUp': 'Configurare',
   'settings.overview.toAlign': 'de aliniat',
-  'settings.overview.needed': 'necesar',
+  'settings.overview.needed': 'necesară',
   'settings.overview.unavailable': 'Indisponibil',
   'settings.overview.modelInstalled': 'Model instalat',
   'settings.overview.modelNotInstalled': 'Modelul nu este instalat încă',
@@ -1214,10 +1203,6 @@ const messages: Record<string, string> = {
     'Descărcările sunt per titlu și explicite - gestionează-le din pagina fiecărei cărți.',
   'settings.jobs.title': 'Activitate în fundal',
   'settings.jobs.none': 'Nicio sarcină în fundal încă.',
-  'settings.jobs.type':
-    '{type, select, align {Aliniază cu textul} model-download {Descărcare model} scan {Scanare bibliotecă} index-ebook {Indexează cartea electronică} index-audio {Indexează cartea audio} pair-scan {Caută perechi} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Finalizat} failed {Eșuat} cancelled {Anulat} running {În desfășurare} other {În așteptare}}',
   'settings.account.title': 'Cont',
   'settings.account.signedInAs': 'Conectat ca',
   'settings.account.role':
@@ -1277,7 +1262,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Nu a putut fi revocată.',
   'settings.keys.namePlaceholder': 'Pentru ce este? de ex. Claude Code',
   'settings.keys.creating': 'Se creează…',
-  'settings.keys.newKey': 'Cheie nouă',
   'settings.keys.connect': 'Conectează un agent',
   'settings.keys.preparing': 'Se pregătește…',
   'settings.keys.manualKey': 'Sau creează o cheie de mână, pentru un script',
@@ -1425,8 +1409,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'mai puțin',
   'stats.when.more': 'mai mult',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Zile lucrătoare',
-  'stats.when.weekends': 'Weekend',
   'stats.when.split':
     '{weekdayPct}% din lectura ta e în zilele lucrătoare, {weekendPct}% în weekend.',
   'stats.best.title': 'Cel mai bun moment al tău pentru citit',
@@ -1453,8 +1435,6 @@ const messages: Record<string, string> = {
   'stats.split.listening': 'Ascultat',
   'stats.split.words':
     '{n, plural, one {# cuvânt citit} few {# cuvinte citite} other {# de cuvinte citite}}',
-  'stats.split.wordsUnknown':
-    'Cuvintele sunt numărate pentru cărțile a căror lungime o știe serverul; niciuna dintre cele din săptămâna asta nu a fost.',
   'stats.split.pace': 'circa {n} cuvinte pe minut',
   'stats.split.sitting': 'O ședință obișnuită durează {time}; cea mai lungă a fost {longest}.',
   'stats.books.title': 'În curs',
@@ -1476,7 +1456,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Sunt afișate cele mai recente ședințe; cele mai vechi contează în continuare în totaluri.',
   'stats.strip.title': 'Săptămâna ta',
-  'stats.strip.empty': 'Statisticile tale de citit vor apărea aici.',
+  'stats.strip.sittings': '{n, plural, one {# ședință} few {# ședințe} other {# de ședințe}}',
   'stats.strip.open': 'Vezi-ți statisticile',
 
   // friends
@@ -1758,7 +1738,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Selectează și copiază linkul',
   'share.sheet.native': 'Distribuie…',
   'share.sheet.text': '{name} ți-a distribuit {title} pe ReadPort',
-  'share.sheet.creating': 'Se creează linkul…',
   'share.sheet.failed': 'Linkul nu a putut fi creat chiar acum.',
   'share.page.checking': 'Se verifică linkul…',
   'share.page.invalidTitle': 'Acest link nu mai este valabil',

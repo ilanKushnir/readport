@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { UI_LOCALES, type InviteDto, type Role, type UserDto } from '@readport/shared';
 import { api, ApiError } from '../api/client';
+import { copyText } from '../lib/clipboard';
 import { useSession } from '../state/session';
-import { Sheet, useToast } from '../components/ui';
+import { LoadFailed, Sheet, useToast } from '../components/ui';
 import {
   IconAlert,
   IconCheck,
@@ -49,6 +50,7 @@ export function PeoplePage() {
   const { user: me, refresh: refreshSession } = useSession();
   const toast = useToast();
   const [users, setUsers] = useState<UserDto[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [invites, setInvites] = useState<InviteDto[]>([]);
   const [requests, setRequests] = useState<JoinRequestDto[]>([]);
   const [sheet, setSheet] = useState<'none' | 'add' | 'invite'>('none');
@@ -62,8 +64,9 @@ export function PeoplePage() {
       const res = await api<{ users: UserDto[]; invites: InviteDto[] }>('/api/users');
       setUsers(res.users);
       setInvites(res.invites);
+      setFailed(false);
     } catch {
-      setUsers([]);
+      setFailed(true);
     }
     // People waiting at the door. Its own request, so a failure here does
     // not take the accounts list down with it.
@@ -189,7 +192,7 @@ export function PeoplePage() {
                           })
                         : t('people.joinRequests.askedForUnknown')}
                     </span>
-                    <span>· {t('people.joinRequests.when', { when: f.ago(r.createdAt) })}</span>
+                    <span>{t('people.joinRequests.when', { when: f.ago(r.createdAt) })}</span>
                   </span>
                   {r.message && (
                     <span className="hint">
@@ -225,7 +228,6 @@ export function PeoplePage() {
                   <span className="person__meta">
                     <span>{t('people.joinRequests.waiting')}</span>
                     <span>
-                      ·{' '}
                       {t('people.joinRequests.linkUntil', {
                         date: f.date(r.invite!.expiresAt),
                       })}
@@ -243,8 +245,8 @@ export function PeoplePage() {
 
       <section className="roles-legend" aria-label={t('people.roles.label')}>
         {ROLES.map((r) => (
-          <div key={r} className={`roles-legend__item roles-legend__item--${r}`}>
-            <strong>{roleLabel(t, r)}</strong>
+          <div key={r} className="roles-legend__item">
+            <span className={`badge badge--role-${r}`}>{roleLabel(t, r)}</span>
             <span>{roleBlurb(t, r)}</span>
           </div>
         ))}
@@ -255,8 +257,9 @@ export function PeoplePage() {
           {t('people.accounts.title')}{' '}
           {users && <span className="section-title__count">{f.number(users.length)}</span>}
         </h2>
+        {failed && <LoadFailed onRetry={() => void load()}>{t('common.loadFailed')}</LoadFailed>}
         {!users ? (
-          <div className="skeleton" style={{ height: 120 }} />
+          !failed && <div className="skeleton" style={{ height: 120 }} />
         ) : (
           <ul className="people">
             {users.map((u) => (
@@ -296,12 +299,10 @@ export function PeoplePage() {
                       })}
                     </span>
                     {u.booksInProgress > 0 && (
-                      <span>
-                        · {t('people.accounts.booksInProgress', { n: u.booksInProgress })}
-                      </span>
+                      <span>{t('people.accounts.booksInProgress', { n: u.booksInProgress })}</span>
                     )}
                     {u.sessions > 0 && (
-                      <span>· {t('people.accounts.devices', { n: u.sessions })}</span>
+                      <span>{t('people.accounts.devices', { n: u.sessions })}</span>
                     )}
                   </span>
                 </span>
@@ -333,9 +334,7 @@ export function PeoplePage() {
                   <span className="person__meta">
                     <span className={`badge badge--role-${i.role}`}>{roleLabel(t, i.role)}</span>
                     <span>{t('people.invites.expires', { date: f.date(i.expiresAt) })}</span>
-                    {i.createdBy && (
-                      <span>· {t('people.invites.from', { name: i.createdBy })}</span>
-                    )}
+                    {i.createdBy && <span>{t('people.invites.from', { name: i.createdBy })}</span>}
                   </span>
                 </span>
                 <button className="btn btn--ghost btn--sm" onClick={() => void revokeInvite(i.id)}>
@@ -1133,9 +1132,8 @@ function InviteLinkSheet({ link, onClose }: { link: InviteLink; onClose: () => v
         <button
           className="btn"
           onClick={() => {
-            void navigator.clipboard?.writeText(link.url).then(
-              () => toast.show(t('people.link.copied')),
-              () => toast.show(t('people.link.copyFailed')),
+            void copyText(link.url).then((ok) =>
+              toast.show(t(ok ? 'people.link.copied' : 'people.link.copyFailed')),
             );
           }}
         >

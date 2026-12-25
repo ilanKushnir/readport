@@ -10,10 +10,10 @@ import {
 import { api, ApiError, failureMessage, isOffline } from '../api/client';
 import { type Annotation, type BookDetail, type ResolveResponse } from '../lib/types';
 import { loadBookMarks } from '../marks/outbox';
-import { EmptyState, Sheet, useToast } from '../components/ui';
+import { EmptyState, LoadFailed, Sheet, useToast } from '../components/ui';
 import { AddToSheet } from '../components/AddToSheet';
 import { HiddenMark } from '../components/HiddenMark';
-import { BookFriendsRow } from './FriendsPage';
+import { BookFriendsRow } from '../friends/BookFriendsRow';
 import { ShareMenu } from '../share/ShareMenu';
 import { useShelves } from '../state/shelves';
 import { useSession } from '../state/session';
@@ -152,9 +152,10 @@ export function BookPage() {
     void loadMembership();
   }, [loadMembership]);
 
+  // Asked again when a session that started offline finds the server.
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, user?.id]);
 
   // Whether the paired edition is on this device decides what the tandem
   // card may promise, so it is read (from local storage only) up front.
@@ -257,12 +258,22 @@ export function BookPage() {
     void openOtherEdition();
   }, [detail, searchParams, openOtherEdition]);
 
+  /** Take the book off a shelf or the reading list, and say what happened. */
+  const takeOff = async (url: string, done: string) => {
+    try {
+      await api(url, { method: 'DELETE' });
+      toast.show(done);
+    } catch (err) {
+      toast.show(failureMessage(err, t('shell.addTo.saveFailed'), t));
+    }
+    await loadMembership();
+    await refreshShelves();
+  };
+
   if (error) {
     return (
       <main className="app-main" id="main-content" tabIndex={-1}>
-        <div className="banner banner--error" role="alert">
-          <IconAlert size={18} /> {t(error)}
-        </div>
+        <LoadFailed onRetry={() => void load()}>{t(error)}</LoadFailed>
       </main>
     );
   }
@@ -685,22 +696,13 @@ export function BookPage() {
             member={member}
             shelfNames={new Map((overview?.shelves ?? []).map((s) => [s.id, s.name]))}
             onRemoveShelf={(shelfId, name) =>
-              void (async () => {
-                await api(`/api/shelves/${shelfId}/books/${id}`, { method: 'DELETE' }).catch(
-                  () => {},
-                );
-                await loadMembership();
-                await refreshShelves();
-                toast.show(t('library.book.takenOffShelf', { name }));
-              })()
+              void takeOff(
+                `/api/shelves/${shelfId}/books/${id}`,
+                t('library.book.takenOffShelf', { name }),
+              )
             }
             onRemoveQueue={() =>
-              void (async () => {
-                await api(`/api/reading-list/${id}`, { method: 'DELETE' }).catch(() => {});
-                await loadMembership();
-                await refreshShelves();
-                toast.show(t('library.queue.takenOff'));
-              })()
+              void takeOff(`/api/reading-list/${id}`, t('library.queue.takenOff'))
             }
           />
         </div>
@@ -1354,7 +1356,7 @@ function About({ about, description }: { about: RichBlock[] | null; description:
         className={`about__body${long && !open ? ' is-folded' : ''}`}
         style={{ '--about-fold': `${ABOUT_FOLD_EM}em` } as React.CSSProperties}
       >
-        {about ? <RichText blocks={about} /> : <p>{description}</p>}
+        {about ? <RichText blocks={about} /> : <p dir="auto">{description}</p>}
       </div>
       {long && (
         <button

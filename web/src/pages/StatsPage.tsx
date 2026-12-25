@@ -17,11 +17,13 @@ import {
   readiness,
   type StatsResponse,
   streak,
+  WINDOW_DAYS,
   summarise,
+  weekShape,
+  weeksOf,
 } from '../stats/insights';
 import '../stats/stats.css';
 
-const WINDOW_DAYS = 90;
 /**
  * The best-time card mentions focus only when it plainly helped: a fifth
  * fewer steps back in that window than the reader's usual. A window that
@@ -66,6 +68,12 @@ export function StatsPage() {
   }, []);
 
   const now = useMemo(() => new Date(), []);
+  // A week is a matter of place, so the browser's region decides it when the
+  // browser speaks the interface's language: en-GB starts on Monday, en-IL on Sunday.
+  const week7 = useMemo(
+    () => weekShape(navigator.languages.find((l) => l.split('-')[0] === tag.split('-')[0]) ?? tag),
+    [tag],
+  );
   const model = useMemo(() => {
     if (!data) return null;
     const week = inLastDays(data.sessions, 7, now);
@@ -76,14 +84,13 @@ export function StatsPage() {
     // its own; before that the score is what it always was.
     const focus = focusModel(data.sessions, now);
     const grid = heatmap(data.sessions);
-    const weekdaySeconds = grid
-      .slice(0, 5)
-      .flat()
-      .reduce((a, b) => a + b, 0);
-    const weekendSeconds = grid
-      .slice(5)
-      .flat()
-      .reduce((a, b) => a + b, 0);
+    const secondsOn = (weekend: boolean) =>
+      grid
+        .filter((_, d) => week7.weekend.includes(d) === weekend)
+        .flat()
+        .reduce((a, b) => a + b, 0);
+    const weekdaySeconds = secondsOn(false);
+    const weekendSeconds = secondsOn(true);
     const from = new Date(now);
     from.setDate(from.getDate() - 55);
     return {
@@ -101,7 +108,7 @@ export function StatsPage() {
       books: bookInsights(data),
       daily: dailyTotals(data.sessions, from, now),
     };
-  }, [data, now]);
+  }, [data, now, week7]);
 
   const hourLabel = useMemo(() => {
     const fmt = new Intl.DateTimeFormat(tag, { hour: 'numeric' });
@@ -160,7 +167,7 @@ export function StatsPage() {
   }
 
   const { week, all, streak: st, grid, max, best, focus, ready, books, daily } = model;
-  const weeks = weeksOf(daily);
+  const weeks = weeksOf(daily, week7.first);
   const weekAvg = weeks.length ? weeks.reduce((a, w) => a + w.seconds, 0) / weeks.length : 0;
 
   return (
@@ -173,7 +180,7 @@ export function StatsPage() {
       <p className="stats-lead">
         {t('stats.lead.week', {
           seconds: week.seconds > 0 ? 'other' : 'zero',
-          time: f.duration(week.seconds * 1000),
+          time: f.spent(week.seconds * 1000),
           sittings: week.sittings,
           days: week.activeDays,
         })}
@@ -181,7 +188,7 @@ export function StatsPage() {
       <dl className="stats-figures">
         <div>
           <dt>{t('stats.figure.thisWeek')}</dt>
-          <dd>{f.duration(week.seconds * 1000)}</dd>
+          <dd>{f.spent(week.seconds * 1000)}</dd>
         </div>
         <div>
           <dt>{t('stats.figure.sittings')}</dt>
@@ -216,25 +223,28 @@ export function StatsPage() {
               </span>
             ))}
           </div>
-          {grid.map((row, d) => (
-            <div className="heat__row" key={d}>
-              <span className="heat__day" aria-hidden="true">
-                {weekdayLabel(d)}
-              </span>
-              {row.map((sec, h) => (
-                <span
-                  key={h}
-                  className="heat__cell"
-                  style={{ '--heat': sec / max } as React.CSSProperties}
-                  title={t('stats.when.cell', {
-                    day: weekdayLabel(d),
-                    hour: hourLabel(h),
-                    time: sec > 0 ? f.duration(sec * 1000) : '0',
-                  })}
-                />
-              ))}
-            </div>
-          ))}
+          {grid.map((_, i) => {
+            const d = (week7.first + i) % 7;
+            return (
+              <div className="heat__row" key={d}>
+                <span className="heat__day" aria-hidden="true">
+                  {weekdayLabel(d)}
+                </span>
+                {grid[d]!.map((sec, h) => (
+                  <span
+                    key={h}
+                    className="heat__cell"
+                    style={{ '--heat': sec / max } as React.CSSProperties}
+                    title={t('stats.when.cell', {
+                      day: weekdayLabel(d),
+                      hour: hourLabel(h),
+                      time: sec > 0 ? f.spent(sec * 1000) : '0',
+                    })}
+                  />
+                ))}
+              </div>
+            );
+          })}
           <div className="heat__legend" aria-hidden="true">
             <span>{t('stats.when.less')}</span>
             {[0.1, 0.3, 0.55, 0.8, 1].map((v) => (
@@ -260,13 +270,13 @@ export function StatsPage() {
               {focus.week.seconds > 0
                 ? t('stats.focus.week', {
                     n: focus.week.rereads,
-                    time: f.duration(focus.week.seconds * 1000),
+                    time: f.spent(focus.week.seconds * 1000),
                     verdict: focus.week.verdict ?? 'none',
                   })
                 : t('stats.focus.weekEmpty', {
                     days: WINDOW_DAYS,
                     n: focus.rereads,
-                    time: f.duration(focus.seconds * 1000),
+                    time: f.spent(focus.seconds * 1000),
                   })}
             </p>
             <div className="heat heat--focus" role="img" aria-label={t('stats.focus.stripLabel')}>
@@ -355,7 +365,7 @@ export function StatsPage() {
         <div
           className="split"
           role="img"
-          aria-label={`${t('stats.split.reading')} ${f.duration(all.readSeconds * 1000)}, ${t('stats.split.listening')} ${f.duration(all.listenSeconds * 1000)}`}
+          aria-label={`${t('stats.split.reading')} ${f.spent(all.readSeconds * 1000)}, ${t('stats.split.listening')} ${f.spent(all.listenSeconds * 1000)}`}
         >
           <span
             className="split__read"
@@ -368,29 +378,25 @@ export function StatsPage() {
             <dt>
               <IconBookOpen size={14} /> {t('stats.split.reading')}
             </dt>
-            <dd>{f.duration(all.readSeconds * 1000)}</dd>
+            <dd>{f.spent(all.readSeconds * 1000)}</dd>
           </div>
           <div>
             <dt>
               <IconHeadphones size={14} /> {t('stats.split.listening')}
             </dt>
-            <dd>{f.duration(all.listenSeconds * 1000)}</dd>
+            <dd>{f.spent(all.listenSeconds * 1000)}</dd>
           </div>
-          {all.words !== null && (
+          {all.words !== null && !!all.wordsPerMinute && (
             <div>
               <dt>{t('stats.split.words', { n: all.words })}</dt>
-              <dd>
-                {all.wordsPerMinute !== null
-                  ? t('stats.split.pace', { n: all.wordsPerMinute })
-                  : ''}
-              </dd>
+              <dd>{t('stats.split.pace', { n: all.wordsPerMinute })}</dd>
             </div>
           )}
         </dl>
         <p className="stats-note">
           {t('stats.split.sitting', {
-            time: f.duration(all.meanSitting * 1000),
-            longest: f.duration(all.longestSitting * 1000),
+            time: f.spent(all.meanSitting * 1000),
+            longest: f.spent(all.longestSitting * 1000),
           })}
         </p>
       </section>
@@ -420,6 +426,7 @@ export function StatsPage() {
                 <div
                   className="progressbar"
                   role="progressbar"
+                  aria-label={book.title ?? t('stats.books.unknownTitle')}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(book.pct * 100)}
@@ -432,13 +439,11 @@ export function StatsPage() {
                   ) : (
                     <IconBookOpen size={13} />
                   )}
-                  <span>{t('stats.books.timeIn', { time: f.duration(seconds * 1000) })}</span>
+                  <span>{t('stats.books.timeIn', { time: f.spent(seconds * 1000) })}</span>
                   {book.finished && book.finishedAt ? (
                     <span>{t('stats.books.finishedOn', { date: f.date(book.finishedAt) })}</span>
                   ) : secondsToFinish !== null ? (
-                    <span>
-                      {t('stats.books.left', { time: f.duration(secondsToFinish * 1000) })}
-                    </span>
+                    <span>{t('stats.books.left', { time: f.spent(secondsToFinish * 1000) })}</span>
                   ) : null}
                   <span>{t('stats.books.lastRead', { when: f.ago(lastReadAt) })}</span>
                 </p>
@@ -457,8 +462,8 @@ export function StatsPage() {
               className="weeks__col"
               key={w.start}
               title={t('stats.weeks.bar', {
-                date: f.date(w.start),
-                time: f.duration(w.seconds * 1000),
+                date: f.date(`${w.start}T00:00:00`),
+                time: f.spent(w.seconds * 1000),
               })}
             >
               <span
@@ -470,9 +475,7 @@ export function StatsPage() {
             </div>
           ))}
         </div>
-        <p className="stats-note">
-          {t('stats.weeks.average', { time: f.duration(weekAvg * 1000) })}
-        </p>
+        <p className="stats-note">{t('stats.weeks.average', { time: f.spent(weekAvg * 1000) })}</p>
       </section>
 
       {/* ---- all time ---- */}
@@ -548,19 +551,4 @@ function BestTime({
       <p className="best__advice">{t('stats.best.advice')}</p>
     </div>
   );
-}
-
-/** Eight Monday-to-Sunday weeks from the daily totals, oldest first. */
-function weeksOf(daily: { day: string; seconds: number }[]): { start: string; seconds: number }[] {
-  const weeks: { start: string; seconds: number }[] = [];
-  for (const row of daily) {
-    const d = new Date(`${row.day}T00:00:00`);
-    const monday = new Date(d);
-    monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const key = monday.toISOString().slice(0, 10);
-    const last = weeks.at(-1);
-    if (last && last.start === key) last.seconds += row.seconds;
-    else weeks.push({ start: key, seconds: row.seconds });
-  }
-  return weeks.slice(-8);
 }

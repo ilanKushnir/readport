@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type TranslationTitle } from '@readport/shared';
 import { bookOf, continueUrl, formatLabel, leadBook } from './continue';
 import { landingNote } from './LanguagesSheet';
-import { editionFor } from '../pages/FriendsPage';
+import { editionFor } from '../friends/BookFriendsRow';
 
 /** A Russian title with an ebook and an audiobook, as the book detail names it. Invented. */
 const russian = (over: Partial<TranslationTitle> = {}): TranslationTitle => ({

@@ -45,12 +45,11 @@ interface FriendsPrefs {
   shown: Record<string, string[]>;
 }
 
-const EMPTY_PREFS: FriendsPrefs = { shareProgress: true, colours: {}, shown: {} };
-
 /** Everyone sharing their place in this book, and which of them you draw. */
 export function useFriendsOnBook(bookId: string | null) {
   const [friends, setFriends] = useState<FriendProgress[]>([]);
-  const [prefs, setPrefs] = useState<FriendsPrefs>(EMPTY_PREFS);
+  /** Null until the server has answered: a switch saves the whole document, so it never saves a guess. */
+  const [prefs, setPrefs] = useState<FriendsPrefs | null>(null);
   const [ready, setReady] = useState(false);
   /** The card is one per book, opened from the stack beside the bar or any bead on it. */
   const [cardOpen, setCardOpen] = useState(false);
@@ -69,15 +68,12 @@ export function useFriendsOnBook(bookId: string | null) {
       // Shapes are checked, not trusted: a mock, a proxy's error page or an
       // older server answers with something, and the bar must stay quiet.
       const prefsIn = p?.friends;
-      setPrefs(
-        prefsIn && typeof prefsIn === 'object'
-          ? {
-              shareProgress: prefsIn.shareProgress !== false,
-              colours: prefsIn.colours ?? {},
-              shown: prefsIn.shown ?? {},
-            }
-          : EMPTY_PREFS,
-      );
+      if (prefsIn && typeof prefsIn === 'object')
+        setPrefs({
+          shareProgress: prefsIn.shareProgress !== false,
+          colours: prefsIn.colours ?? {},
+          shown: prefsIn.shown ?? {},
+        });
       setFriends(Array.isArray(f?.friends) ? f.friends : []);
     } catch {
       /* offline, no friends, or an older server: the button simply stays away */
@@ -109,13 +105,13 @@ export function useFriendsOnBook(bookId: string | null) {
   // moment they open the same book, and the button explains who they are.
   // The first switch you turn off writes the explicit list.
   const shownIds = useMemo(() => {
-    const entry = bookId ? prefs.shown[bookId] : undefined;
+    const entry = bookId ? prefs?.shown[bookId] : undefined;
     return new Set(entry ?? friends.map((f) => f.userId));
   }, [prefs, bookId, friends]);
 
   const setShown = useCallback(
     async (userId: string, on: boolean) => {
-      if (!bookId) return;
+      if (!bookId || !prefs) return;
       const current = new Set(prefs.shown[bookId] ?? friends.map((f) => f.userId));
       if (on) current.add(userId);
       else current.delete(userId);

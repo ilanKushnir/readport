@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { audioFormatSupport, bookAudioSupport } from './audioSupport';
+import { describe, expect, it, vi } from 'vitest';
+import { audioFailure, audioFormatSupport, bookAudioSupport } from './audioSupport';
 
 /** Simulated canPlayType tables. */
 const safari = (mime: string) => (/audio\/mp4|audio\/mpeg|audio\/flac/.test(mime) ? 'maybe' : '');
@@ -36,5 +36,21 @@ describe('bookAudioSupport', () => {
 
   it('all-supported tracks pass', () => {
     expect(bookAudioSupport(['mp3', 'm4b'], safari).supported).toBe(true);
+  });
+});
+
+describe('audioFailure', () => {
+  const server = (answer: () => Promise<Response>) => vi.stubGlobal('fetch', vi.fn(answer));
+
+  it('blames the file only when the file can be had', async () => {
+    server(async () => new Response(new Uint8Array(1), { status: 206 }));
+    expect(await audioFailure(4, '/track')).toBe('format');
+    expect(await audioFailure(2, '/track')).toBe('connection');
+    server(async () => new Response(null, { status: 502 }));
+    expect(await audioFailure(4, '/track')).toBe('connection');
+    server(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await audioFailure(4, '/track')).toBe('connection');
   });
 });

@@ -23,7 +23,7 @@ export const pairs = {
   'pairs.work.startAll': 'Start all {n}',
   'pairs.work.autoAlign': 'Align every new match',
   'pairs.work.autoAlignOn': 'New matches queue themselves. Turn off to start books yourself.',
-  'pairs.work.autoAlignOff': 'Nothing runs on its own - start books from here.',
+  'pairs.work.autoAlignOff': 'Nothing runs on its own. Start books from here.',
   'pairs.work.precisionLabel': 'How closely alignment listens',
   'pairs.work.precisionTitle': 'How closely alignment listens to the narration',
   'pairs.work.precision.standard': 'Standard',
@@ -98,13 +98,13 @@ export const pairs = {
   'pairs.card.timeToAlign': '≈ {span} to align',
   'pairs.card.match': 'Match {pct}',
   'pairs.card.verifiedNote':
-    'Strong metadata match - content verification passed; linked automatically.',
+    'Strong metadata match and content verification passed. Linked automatically.',
   'pairs.card.unalignedNote':
-    'Not aligned yet - switching between editions is unavailable until alignment completes.',
+    'Not aligned yet. Switching between editions is unavailable until alignment completes.',
   // Narration language picker
   'pairs.language.label': 'Narration',
   'pairs.language.sourceTitle':
-    'Language {source, select, override {set by you} alignment {detected} ebook-metadata {from the ebook} audio-tags {from the audio tags} other {unknown - will be detected}}',
+    'Language {source, select, override {set by you} alignment {detected} ebook-metadata {from the ebook} audio-tags {from the audio tags} other {unknown, will be detected}}',
   'pairs.language.auto': 'Auto',
   'pairs.language.autoWith': 'Auto · {name}',
   'pairs.language.autoDetect': 'Auto · detect',
@@ -155,9 +155,9 @@ export const pairs = {
   'pairs.manual.linkFailed': 'Linking failed.',
   // Toasts
   'pairs.toast.acted':
-    '{action, select, confirm {Pair confirmed - alignment queued} align {Alignment queued} reject {Suggestion dismissed} other {Pair unlinked}}',
+    '{action, select, confirm {Pair confirmed, alignment queued} align {Alignment queued} reject {Suggestion dismissed} other {Pair unlinked}}',
   'pairs.toast.actionFailed': 'Action failed',
-  'pairs.toast.linkedMany': 'Linked {n, plural, one {# book} other {# books}} - alignment queued',
+  'pairs.toast.linkedMany': 'Linked {n, plural, one {# book} other {# books}}, alignment queued',
   'pairs.toast.nothingToLink': 'Nothing left to link',
   'pairs.toast.couldNotLink': 'Could not link those pairs.',
   'pairs.toast.queuedMany': 'Queued {n, plural, one {# book} other {# books}} for alignment',
@@ -167,9 +167,9 @@ export const pairs = {
   'pairs.toast.languageReset': 'Language reset',
   'pairs.toast.couldNotChangeLanguage': 'Could not change the language.',
   'pairs.toast.modelDownloading':
-    'Downloading the alignment model - alignment resumes when it lands',
+    'Downloading the alignment model. Alignment resumes when it lands',
   'pairs.toast.watchProgress': 'Watch progress',
   'pairs.toast.couldNotDownload': 'Could not start the download.',
   'pairs.toast.couldNotSave': 'Could not save that.',
-  'pairs.toast.manualLinked': 'Pair linked - alignment queued',
+  'pairs.toast.manualLinked': 'Pair linked, alignment queued',
 } as const;

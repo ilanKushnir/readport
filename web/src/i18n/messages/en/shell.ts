@@ -30,7 +30,7 @@ export const shell = {
   'shell.shelves.createFailed': 'Could not make that shelf just now.',
   'shell.shelves.renameFailed': 'Could not rename that shelf just now.',
   'shell.shelves.removeFailed': 'Could not remove that shelf just now.',
-  'shell.shelves.reorderFailed': 'Could not save the new order - check the connection.',
+  'shell.shelves.reorderFailed': 'Could not save the new order. Check the connection.',
 
   // Reordering a list: what a screen reader hears (reorder.ts)
   'shell.reorder.grabbed':
@@ -48,7 +48,7 @@ export const shell = {
   'shell.browse.showAll': 'Show all {n}',
   'shell.browse.customiseTitle': 'What to browse by',
   'shell.browse.customiseLede':
-    'These come from your own files - Calibre tags, audiobook genres, whatever your library already says. {appName} never writes any of it back.',
+    'These come from your own files: Calibre tags, audiobook genres, whatever your library already says. {appName} never writes any of it back.',
   // Where each grouping's values come from (FACET_SPECS.source)
   'shell.facetSource.genre': 'Calibre tags (dc:subject) and audiobook genre tags',
   'shell.facetSource.author': "The book's own author metadata",
@@ -64,7 +64,7 @@ export const shell = {
   'shell.addTo.frontOfQueue': 'Front of the queue',
   'shell.addTo.onReadingList': 'On your reading list',
   'shell.addTo.addToReadingList': 'Add to reading list',
-  'shell.addTo.noShelves': 'No shelves yet - a shelf is just a name and a pile of books.',
+  'shell.addTo.noShelves': 'No shelves yet. A shelf is just a name and a pile of books.',
   'shell.addTo.newShelf': 'New shelf…',
   'shell.addTo.undo': 'Undo',
   'shell.addTo.addedTo': 'Added to {shelf}',
@@ -75,13 +75,13 @@ export const shell = {
   'shell.addTo.queuedAt':
     'Queued {n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on your reading list',
   'shell.addTo.addedToReadingList': 'Added to your reading list',
-  'shell.addTo.saveFailed': 'That did not save - check the connection.',
+  'shell.addTo.saveFailed': 'That did not save. Check the connection.',
 
   // Library folders (setup wizard and Settings)
   'shell.folders.empty':
     '{kind, select, ebook {No ebook folders yet.} audio {No audiobook folders yet.} other {No alignment folders yet.}} Add the folder as the server sees it.',
   'shell.folders.notTested': 'Not tested yet',
-  'shell.folders.alignmentsEmpty': 'Empty - new alignments will be saved here',
+  'shell.folders.alignmentsEmpty': 'Empty. New alignments will be saved here',
   'shell.folders.alignmentsSaved':
     '{n, plural, one {# saved alignment here} other {# saved alignments here}}',
   'shell.folders.noBooks': 'No books found in this folder',
@@ -127,7 +127,7 @@ export const shell = {
   'shell.queue.idleLede':
     'Nothing is being processed right now. Confirming a pair or downloading a model adds work here.',
   'shell.queue.busyLede':
-    'Three lanes run side by side: one alignment, one model download, one library task - so a long alignment never blocks a scan.',
+    'Three lanes run side by side: one alignment, one model download, one library task, so a long alignment never blocks a scan.',
   'shell.queue.waitingList': 'Waiting',
   'shell.queue.showRecent': 'Show recent results ({n})',
   'shell.queue.hideRecent': 'Hide recent results ({n})',
@@ -150,7 +150,7 @@ export const shell = {
     'Each part is decoded to plain 16 kHz mono audio with ffmpeg. Your files are only read, never changed.',
   'shell.pipeline.listeningTitle': 'Listening',
   'shell.pipeline.listeningBody':
-    'An acoustic model hears the narration and reports which sound it is hearing, twenty milliseconds at a time. It never decides which words were said - that is what makes it fast, and the same model works for every language.',
+    'An acoustic model hears the narration and reports which sound it is hearing, twenty milliseconds at a time. It never decides which words were said, which makes it fast and lets one model work for every language.',
   'shell.pipeline.tagAcousticModel': 'acoustic model',
   'shell.pipeline.tagAlignerInstalled': 'aligner installed · 20 ms frames',
   'shell.pipeline.tagAlignerMissing': 'aligner not installed',
@@ -164,12 +164,12 @@ export const shell = {
   'shell.pipeline.tagPins': 'unique passages, in order',
   'shell.pipeline.mapTitle': 'Switching map',
   'shell.pipeline.mapBody':
-    'Every pinned or interpolated sentence knows its second in the audio, and every second knows its sentence - that is what the switch between reading and listening lands on.',
+    'Every pinned or interpolated sentence knows its second in the audio, and every second knows its sentence. The switch between reading and listening lands on that.',
   'shell.pipeline.tagMap': 'sentence ↔ second',
-  'shell.pipeline.footSetup': 'One model covers every language - set it up in',
+  'shell.pipeline.footSetup': 'One model covers every language. Set it up in',
   'shell.pipeline.footSettingsLink': 'Settings → Models',
   'shell.pipeline.footDetail':
-    'Step 2 is the expensive part, about a minute of computing per hour of audio - it samples the narration rather than listening to every second - which is why it runs one book at a time and reports live progress above. How many pins turn up is also the edition check: a narration that is not this text produces almost none, and {appName} refuses to publish timings rather than inventing them.',
+    'Step 2 is the expensive one, about a minute of computing per hour of audio, because it samples the narration instead of listening to every second. It runs one book at a time and reports live progress above. How many pins turn up is also the edition check: a narration that is not this text produces almost none, and {appName} refuses to publish timings it would have to invent.',
 
   // The launcher for the other apps in this household.
   'shell.apps.heading': 'Apps',

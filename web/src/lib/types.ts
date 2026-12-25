@@ -49,6 +49,8 @@ export interface SentenceIndexEntry {
   end: number;
 }
 
+export type PairBook = Pick<BookSummary, 'id' | 'title' | 'author' | 'hasCover' | 'coverV'>;
+
 export interface PairDto {
   id: string;
   status: 'candidate' | 'auto' | 'confirmed' | 'rejected';
@@ -71,8 +73,8 @@ export interface PairDto {
   } | null;
   createdAt: string;
   decidedAt: string | null;
-  ebook: { id: string; title: string; author: string | null } | null;
-  audio: { id: string; title: string; author: string | null; durationMs: number | null } | null;
+  ebook: PairBook | null;
+  audio: (PairBook & { durationMs: number | null }) | null;
   alignment: {
     coverage: number;
     exactSentenceCoverage: number;

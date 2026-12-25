@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type ReadingListItem } from '@readport/shared';
-import { api, isOffline } from '../api/client';
+import { api, failureMessage, isOffline } from '../api/client';
 import { useSession } from '../state/session';
 import { useShelves } from '../state/shelves';
 import { Cover, EmptyState, useToast } from '../components/ui';
@@ -38,7 +38,7 @@ interface QueueResponse {
 export function ReadingListPage() {
   const t = useT();
   const f = useFormat();
-  const { phase } = useSession();
+  const { phase, user } = useSession();
   const { refresh: refreshSidebar } = useShelves();
   const toast = useToast();
   const [data, setData] = useState<QueueResponse | null>(null);
@@ -90,9 +90,10 @@ export function ReadingListPage() {
     }
   }, []);
 
+  // Asked again when a session that started offline finds the server.
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, user?.id]);
 
   // A menu that only closes by pressing the same button again is a menu you
   // have to remember you left open. Escape and a click elsewhere both shut
@@ -186,7 +187,8 @@ export function ReadingListPage() {
             body: { afterBookId: at > 0 ? before[at - 1]!.book.id : null },
           })
             .then(load)
-            .then(refreshSidebar);
+            .then(refreshSidebar)
+            .catch((err) => toast.show(failureMessage(err, t('shell.addTo.saveFailed'), t)));
         },
       });
     } catch {

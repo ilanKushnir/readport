@@ -7,7 +7,7 @@ import {
   settleMarkChanges,
   withPendingEdits,
 } from '../marks/outbox';
-import { Cover, useToast } from '../components/ui';
+import { Cover, LoadFailed, useToast } from '../components/ui';
 import { Art } from '../components/Art';
 import { IconSearch } from '../components/icons';
 import { HIGHLIGHT_COLORS, type HighlightColor } from '../reader/marks';
@@ -54,6 +54,7 @@ export function NotesPage() {
   const f = useFormat();
   const toast = useToast();
   const [all, setAll] = useState<Marked[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [kind, setKind] = useState<KindFilter>('all');
   const [colors, setColors] = useState<HighlightColor[]>([]);
   const [query, setQuery] = useState('');
@@ -65,8 +66,10 @@ export function NotesPage() {
     try {
       const res = await api<{ annotations: Marked[] }>('/api/annotations');
       setAll(withPendingEdits(res.annotations, await pendingMarkChanges()));
+      setFailed(false);
     } catch {
-      setAll([]);
+      // "No notes yet" would be a lie to somebody with hundreds of them.
+      setFailed(true);
     }
   }, []);
   useEffect(() => {
@@ -102,12 +105,16 @@ export function NotesPage() {
         <h1>{t('notes.title')}</h1>
         <p>
           {all === null
-            ? t('common.loading')
+            ? failed
+              ? ''
+              : t('common.loading')
             : all.length === 0
               ? t('notes.emptyLede')
               : t('notes.counts', counts)}
         </p>
       </header>
+
+      {failed && <LoadFailed onRetry={() => void load()}>{t('common.loadFailed')}</LoadFailed>}
 
       {all !== null && all.length > 0 && (
         <div className="notes-filters">

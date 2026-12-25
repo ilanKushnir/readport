@@ -4,7 +4,15 @@ import { api } from '../api/client';
 import { IconChevronRight } from '../components/icons';
 import { useT } from '../i18n';
 import { useFormat } from '../i18n/useFormat';
-import { inLastDays, isStatsResponse, streak, summarise, type StatsResponse } from './insights';
+import { onAccountGone } from '../state/account';
+import {
+  inLastDays,
+  isStatsResponse,
+  streak,
+  summarise,
+  WINDOW_DAYS,
+  type StatsResponse,
+} from './insights';
 import './stats.css';
 
 /**
@@ -13,6 +21,9 @@ import './stats.css';
  * a reader who has just been put back where they were.
  */
 let lastShown: StatsResponse | null = null;
+onAccountGone(() => {
+  lastShown = null;
+});
 
 /**
  * One line on the library home: this week so far, and the way to the rest.
@@ -27,7 +38,8 @@ export function StatsStrip() {
   const [data, setData] = useState<StatsResponse | null>(lastShown);
   useEffect(() => {
     let live = true;
-    api<unknown>('/api/stats?days=14')
+    // The stats page's own window: a streak counted over less stops short of it.
+    api<unknown>(`/api/stats?days=${WINDOW_DAYS}`)
       .then((d) => {
         if (!isStatsResponse(d)) return;
         lastShown = d;
@@ -48,10 +60,8 @@ export function StatsStrip() {
     <Link to="/stats" className="stats-strip">
       <span className="stats-strip__label">{t('stats.strip.title')}</span>
       <span className="stats-strip__figures">
-        <span>{f.duration(week.seconds * 1000)}</span>
-        <span>
-          {t('stats.figure.sittings').toLowerCase()} {f.number(week.sittings)}
-        </span>
+        <span>{f.spent(week.seconds * 1000)}</span>
+        <span>{t('stats.strip.sittings', { n: week.sittings })}</span>
         {st.current > 0 && (
           <span>
             {t('stats.figure.streak').toLowerCase()}{' '}

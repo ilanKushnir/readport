@@ -84,7 +84,7 @@ function block(b: RichBlock, key: string): ReactNode {
 
 export function RichText({ blocks, className }: { blocks: RichBlock[]; className?: string }) {
   return (
-    <div className={`rich${className ? ` ${className}` : ''}`}>
+    <div className={`rich${className ? ` ${className}` : ''}`} dir="auto">
       {blocks.map((b, i) => block(b, String(i)))}
     </div>
   );

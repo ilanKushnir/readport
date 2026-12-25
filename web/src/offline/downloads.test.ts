@@ -41,6 +41,8 @@ import {
   type OfflineManifestEntry,
 } from './downloads';
 import { type AudioLocator, type EbookLocator } from '@readport/shared';
+import { api } from '../api/client';
+import { OFFLINE_OWNER_KEY } from './names';
 
 /** Minimal in-memory Cache implementation for tests. */
 class FakeCache {
@@ -59,6 +61,19 @@ class FakeCache {
   async keys(): Promise<Request[]> {
     return [...this.store.keys()].map((k) => ({ url: `https://vx.test${k}` }) as Request);
   }
+}
+
+/** The server: who is signed in, and what it says about a book - the last answer over and over. */
+function serve(...answers: unknown[]): void {
+  vi.mocked(api)
+    .mockReset()
+    .mockImplementation(async (url) =>
+      url === '/api/auth/me'
+        ? { user: { id: 'u1' } }
+        : answers.length > 1
+          ? answers.shift()
+          : answers[0],
+    );
 }
 
 const sha256 = async (data: Uint8Array) => {
@@ -97,6 +112,25 @@ describe('downloadEntry integrity verification', () => {
     const bytes = await downloadEntry(cache as unknown as Cache, entry, signal);
     expect(bytes).toBe(BODY.byteLength);
     expect(cache.store.has(entry.url)).toBe(true);
+  });
+
+  it('keeps a copy from an earlier attempt only while it is still this file', async () => {
+    const entry: OfflineManifestEntry = {
+      url: '/api/books/b/chapter/0',
+      kind: 'chapter',
+      sizeBytes: BODY.byteLength,
+      sha256: await sha256(BODY),
+    };
+    const fetchMock = vi.fn(async () => new Response(BODY.slice()));
+    vi.stubGlobal('fetch', fetchMock);
+    await cache.put(entry.url, new Response(BODY.slice()));
+    await downloadEntry(cache as unknown as Cache, entry, signal);
+    expect(fetchMock).not.toHaveBeenCalled();
+    // The book was replaced since: an old chapter is not left beside new ones.
+    await cache.put(entry.url, new Response('the old chapter one'));
+    await downloadEntry(cache as unknown as Cache, entry, signal);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(new Uint8Array(await cache.store.get(entry.url)!.arrayBuffer())).toEqual(BODY);
   });
 
   it('rejects and does NOT cache a tampered response (hash mismatch)', async () => {
@@ -375,7 +409,6 @@ describe('logout/download race', () => {
   it('purge aborts the active download and WAITS for it before deleting anything', async () => {
     const { startDownload, purgeOfflineData, OFFLINE_CACHE } = await import('./downloads');
     const idb = await import('../progress/idb');
-    const { api } = await import('../api/client');
 
     const SIZE = AUDIO_CHUNK_BYTES * 2; // 2 chunks
     const bytes = new Uint8Array(SIZE).map((_, i) => i % 251);
@@ -384,7 +417,7 @@ describe('logout/download race', () => {
       hashes.push(await sha256(bytes.slice(s, s + AUDIO_CHUNK_BYTES)));
     }
     const version = 'vr'.padEnd(64, 'c');
-    vi.mocked(api).mockResolvedValue({
+    serve({
       urls: [
         {
           url: '/api/books/bk1/track/0',
@@ -396,7 +429,7 @@ describe('logout/download race', () => {
         },
       ],
       totalBytes: SIZE,
-    } as never);
+    });
 
     let firstChunkStored: () => void = () => {};
     const storedFirst = new Promise<void>((r) => {
@@ -463,7 +496,6 @@ describe('logout/download pre-registration race', () => {
   it('PURGE WHILE MANIFEST PENDING: a download whose manifest resolves after logout stores nothing', async () => {
     const { startDownload, purgeOfflineData, OFFLINE_CACHE } = await import('./downloads');
     const idb = await import('../progress/idb');
-    const { api } = await import('../api/client');
 
     // The manifest request hangs; it will resolve only AFTER the purge has
     // fully completed - the exact pre-registration race window.
@@ -623,11 +655,10 @@ describe('storage quota', () => {
   it('refuses a package that cannot fit BEFORE storing any of it', async () => {
     const { startDownload } = await import('./downloads');
     const idb = await import('../progress/idb');
-    const { api } = await import('../api/client');
-    vi.mocked(api).mockResolvedValue({
+    serve({
       urls: [{ url: '/api/books/big/chapter/0', kind: 'chapter', sizeBytes: 500_000_000 }],
       totalBytes: 500_000_000,
-    } as never);
+    });
     vi.stubGlobal('fetch', vi.fn());
     vi.stubGlobal('window', { caches: {} });
     const open = vi.fn(async () => cache);
@@ -655,15 +686,14 @@ describe('storage quota', () => {
     // or the bytes already written are invisible to "Remove offline copy".
     const { startDownload } = await import('./downloads');
     const idb = await import('../progress/idb');
-    const { api } = await import('../api/client');
     const BODY = new TextEncoder().encode('chapter');
     const URL_ = '/api/books/reg/chapter/0';
-    vi.mocked(api).mockResolvedValue({
+    serve({
       urls: [
         { url: URL_, kind: 'chapter', sizeBytes: BODY.byteLength, sha256: await sha256(BODY) },
       ],
       totalBytes: BODY.byteLength,
-    } as never);
+    });
     let registryAtFirstFetch: unknown = null;
     vi.stubGlobal(
       'fetch',
@@ -686,10 +716,9 @@ describe('storage quota', () => {
   it('credits what an interrupted attempt already stored, so a resume is not refused', async () => {
     const { startDownload } = await import('./downloads');
     const idb = await import('../progress/idb');
-    const { api } = await import('../api/client');
     const BODY = new TextEncoder().encode('chapter');
     const sha = await sha256(BODY);
-    vi.mocked(api).mockResolvedValue({
+    serve({
       urls: [
         {
           url: '/api/books/rez/chapter/0',
@@ -699,7 +728,7 @@ describe('storage quota', () => {
         },
       ],
       totalBytes: 90_000_000,
-    } as never);
+    });
     // 89 MB of the 90 MB package is already on disk and counted in `usage`;
     // only 1 MB is still needed and 5 MB is free.
     await idb.idbPut(idb.STORES.downloads, 'rez', {
@@ -902,13 +931,12 @@ describe('a long download on a real connection', () => {
 
   it('waits while the server prepares a big book, saying how far along it is', async () => {
     const { startDownload } = await import('./downloads');
-    const { api } = await import('../api/client');
     const e = await entry();
-    vi.mocked(api).mockReset();
-    vi.mocked(api)
-      .mockResolvedValueOnce({ status: 'preparing', done: 10, total: 100 } as never)
-      .mockResolvedValueOnce({ status: 'preparing', done: 60, total: 100 } as never)
-      .mockResolvedValue({ urls: [e], totalBytes: SIZE } as never);
+    serve(
+      { status: 'preparing', done: 10, total: 100 },
+      { status: 'preparing', done: 60, total: 100 },
+      { urls: [e], totalBytes: SIZE },
+    );
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init?: RequestInit) => part(init)),
@@ -927,17 +955,17 @@ describe('a long download on a real connection', () => {
 
   it('follows a download already under way instead of starting another beside it', async () => {
     const { startDownload } = await import('./downloads');
-    const { api } = await import('../api/client');
-    vi.mocked(api).mockReset();
-    vi.mocked(api).mockResolvedValue({ urls: [await entry()], totalBytes: SIZE } as never);
+    serve({ urls: [await entry()], totalBytes: SIZE });
     const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => part(init));
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('window', { caches: {} });
     vi.stubGlobal('caches', { open: vi.fn(async () => cache), delete: vi.fn(async () => true) });
     vi.stubGlobal('navigator', { storage: { estimate: async () => ({ usage: 0, quota: 1e12 }) } });
     await Promise.all([startDownload('twice', () => {}), startDownload('twice', () => {})]);
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(api).mock.calls.filter(([url]) => url !== '/api/auth/me')).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    // And signed for the account it was filled by, which the worker asks.
+    expect(await cache.store.get(OFFLINE_OWNER_KEY)?.json()).toEqual({ userId: 'u1' });
   });
 
   it('calls a download nothing is running any more stopped, so it can be tried again', async () => {

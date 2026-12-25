@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useI18n } from './index';
-import { formatDuration } from '../lib/format';
+import { formatDuration, isolate } from '../lib/format';
 import { languageListName, languageName } from '../lib/languageName';
 
 /**
@@ -57,6 +57,10 @@ export function useFormat() {
     const kbFmt = unit('kilobyte');
     const mbFmt = unit('megabyte');
     const gbFmt = unit('gigabyte');
+    const hourFmt = unit('hour');
+    const minuteFmt = unit('minute');
+    /** A figure and its Latin unit stay in that order inside a right-to-left line. */
+    const bytesIn = (fmt: Intl.NumberFormat, n: number) => isolate(fmt.format(n));
 
     return {
       number: (n: number) => numberFmt.format(n),
@@ -70,14 +74,31 @@ export function useFormat() {
         return Number.isNaN(d.getTime()) ? iso : dateTimeFmt.format(d);
       },
       duration: formatDuration,
+      /**
+       * Time spent, with its units: "2 hr 21 min". `duration` is for a place
+       * on a scrubber; as an amount, "0:09" could be seconds or minutes.
+       */
+      spent: (ms: number) => {
+        const mins = Math.round(ms / 60_000);
+        if (ms > 0 && mins < 1) return t('format.underMinute');
+        const h = Math.floor(mins / 60);
+        const parts = [
+          ...(h > 0 ? [hourFmt.format(h)] : []),
+          ...(mins % 60 > 0 || h === 0 ? [minuteFmt.format(mins % 60)] : []),
+        ];
+        return safe(
+          () => new Intl.ListFormat(tag, { type: 'unit', style: 'narrow' }).format(parts),
+          () => parts.join(' '),
+        );
+      },
       bytes: (bytes: number | null | undefined) => {
         if (bytes == null || !Number.isFinite(bytes)) return '–';
-        if (bytes < 1024) return byteFmt.format(bytes);
+        if (bytes < 1024) return bytesIn(byteFmt, bytes);
         const kb = bytes / 1024;
-        if (kb < 1024) return kbFmt.format(kb);
+        if (kb < 1024) return bytesIn(kbFmt, kb);
         const mb = kb / 1024;
-        if (mb < 1024) return mbFmt.format(mb);
-        return gbFmt.format(mb / 1024);
+        if (mb < 1024) return bytesIn(mbFmt, mb);
+        return bytesIn(gbFmt, mb / 1024);
       },
       /** A rough span in words for a time estimate: "about 3 h". */
       span: (ms: number | null | undefined) => {

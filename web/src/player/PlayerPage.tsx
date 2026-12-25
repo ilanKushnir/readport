@@ -13,7 +13,7 @@ import {
   type AudioReturnPoint,
   type JumpReason,
 } from '../reader/continuity';
-import { bookAudioSupport } from '../lib/audioSupport';
+import { audioFailure, bookAudioSupport } from '../lib/audioSupport';
 import { Cover, Sheet, useToast } from '../components/ui';
 import { useProgressNotices } from '../progress/notices';
 import { FriendMarkers, FriendsButton, useFriendsOnBook } from '../friends/FriendsOnBar';
@@ -41,6 +41,7 @@ import { coverSrc } from '../lib/cover';
 import { useI18n, useT } from '../i18n';
 import { useFormat } from '../i18n/useFormat';
 import { playerKeyAction } from './keys';
+import { chapterEndPassed } from './sleep';
 import { hasCommandModifier, isKeyboardFocusedControl, isTypingTarget } from '../lib/keys';
 import { type MessageKey } from '../i18n/messages/en';
 import { loadPlayback, savePlayback, setBookSpeed, speedFor, syncPlayback } from './prefs';
@@ -109,6 +110,8 @@ export function PlayerPage() {
   const [seekVersion, setSeekVersion] = useState(0);
   const lastHeartbeatRef = useRef(0);
   const lastPositionStateRef = useRef(0);
+  /** How far the narration has played, or was sent: what the sleep timer measures a chapter's end from. */
+  const playedToRef = useRef(0);
   const scrubbing = useRef(false);
   /**
    * Where the thumb is while a drag is in progress.
@@ -152,12 +155,12 @@ export function PlayerPage() {
     // A queued seek belongs to the next track, not the old element clock.
     const within =
       pending?.positionMs ?? (live != null && Number.isFinite(live) ? live * 1000 : positionMs);
-    const duration = track?.durationMs ?? 0;
+    // A length nobody could read is unknown, not nothing: it bounds nothing.
     const position = Math.round(
-      Math.min(Math.max(0, duration), Math.max(0, Number.isFinite(within) ? within : 0)),
+      Math.min(track?.durationMs || Infinity, Math.max(0, Number.isFinite(within) ? within : 0)),
     );
     const absolute = Math.round(
-      Math.min(totalMs, Math.max(0, (track?.startMsAbsolute ?? 0) + position)),
+      Math.min(totalMs || Infinity, Math.max(0, (track?.startMsAbsolute ?? 0) + position)),
     );
     return {
       medium: 'audio',
@@ -348,6 +351,21 @@ export function PlayerPage() {
 
   const src = tracks.length > 0 ? `/api/books/${id}/track/${trackIdx}` : undefined;
 
+  /** Start the voice, from the press itself: a phone allows it only there. */
+  const play = useCallback(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    // After a lost connection the file has to be asked for again. Where it
+    // was is waiting in pendingSeekRef.
+    if (el.error) el.load();
+    el.play().catch((err: unknown) => {
+      // Refused by the browser. Anything else - a load cut short by the next
+      // one, a file that fails - is not a block, and onError speaks for it.
+      if ((err as Error | null)?.name === 'NotAllowedError')
+        toast.show(t('player.toast.playbackBlocked'));
+    });
+  }, [toast, t]);
+
   /** Apply the pending seek if it targets the loaded track. */
   const applyPendingSeek = useCallback(() => {
     const el = audioRef.current;
@@ -356,14 +374,13 @@ export function PlayerPage() {
     pendingSeekRef.current = null;
     el.currentTime = target.positionMs / 1000;
     setPositionMs(target.positionMs);
-    if (target.autoplay) void el.play().catch(() => {});
-  }, [trackIdx]);
+    playedToRef.current = (tracks[trackIdx]?.startMsAbsolute ?? 0) + target.positionMs;
+    if (target.autoplay) play();
+  }, [trackIdx, tracks, play]);
 
   useEffect(() => {
     const el = audioRef.current;
     if (!el || !src) return;
-    el.playbackRate = speed;
-    el.preservesPitch = true;
     // Metadata may already be loaded (resume arrived after track 0 loaded):
     // apply now, and otherwise as soon as it loads.
     applyPendingSeek();
@@ -374,23 +391,26 @@ export function PlayerPage() {
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    el.playbackRate = speed;
+    // The default as well: loading a file puts the rate back to it.
+    el.defaultPlaybackRate = el.playbackRate = speed;
     el.preservesPitch = true;
+  }, [speed, src]);
+
+  // Saved where they are picked, and only there. Saved on every change, they
+  // were also saved on opening the player - as this device had them, stamped
+  // newer than what another device had just chosen, which they replaced.
+  const pickSpeed = (rate: number) => {
+    setSpeed(rate);
     // Remembered against this book, and synced: a rate chosen for a narrator
     // is about the narrator, so it should be waiting on the phone too.
-    setBookSpeed(id, speed);
-  }, [speed, id]);
+    setBookSpeed(id, rate);
+  };
+  const pickSkip = (next: SkipPrefs) => {
+    setSkip(next);
+    savePlayback({ ...loadPlayback(), skipBack: next.back, skipForward: next.fwd });
+  };
 
-  useEffect(() => {
-    const p = loadPlayback();
-    savePlayback({ ...p, skipBack: skip.back, skipForward: skip.fwd });
-  }, [skip]);
-
-  /**
-   * Pick up playback settings changed on another device, once, on open.
-   * Applied only where this session has not already made a choice of its own -
-   * a rate the listener just set here must not be undone by a slower answer.
-   */
+  /** Pick up playback settings changed on another device, once, on open. */
   useEffect(() => {
     let alive = true;
     void syncPlayback().then((p) => {
@@ -425,9 +445,16 @@ export function PlayerPage() {
     }
   }, []);
 
+  /** The narration reached the end of a chapter someone is falling asleep to. */
+  const sleepNow = () => {
+    setSleepChapterEnd(false);
+    toast.show(t('player.sleep.pausedChapterEnd'));
+  };
+
   const onTimeUpdate = () => {
     const el = audioRef.current;
-    if (!el) return;
+    // Until a seek lands, the clock is still that of the place it left.
+    if (!el || pendingSeekRef.current) return;
     const ms = el.currentTime * 1000;
     if (!scrubbing.current) setPositionMs(ms);
     const now = Date.now();
@@ -446,18 +473,63 @@ export function PlayerPage() {
       toast.show(t('player.sleep.pausedTimer'));
     }
     const abs = (tracks[trackIdx]?.startMsAbsolute ?? 0) + ms;
-    if (!scrubbing.current && !pendingSeekRef.current)
+    if (!scrubbing.current)
       setReturnPoint((point) => (point && audioContinued(point, abs) ? null : point));
-    if (sleepChapterEnd && currentChapter && abs >= chapterEndMs - 400) {
+    const chapterEnd = chapterEndPassed(chapters, playedToRef.current, abs);
+    // The last of a file is onEnded's to judge: it may be a chapter's end too.
+    if (!el.ended) playedToRef.current = Math.max(playedToRef.current, abs);
+    if (sleepChapterEnd && chapterEnd !== null && !el.ended) {
       el.pause();
-      setSleepChapterEnd(false);
-      toast.show(t('player.sleep.pausedChapterEnd'));
+      // Back to the first word of the next chapter, for the morning.
+      el.currentTime = Math.max(0, chapterEnd - (tracks[trackIdx]?.startMsAbsolute ?? 0)) / 1000;
+      sleepNow();
     }
   };
 
+  /** The file that has been loaded a second time after failing. */
+  const retriedRef = useRef<string | null>(null);
+  /** The voice stopped by itself: a file that will not play, or one that cannot be reached. */
+  const onError = async () => {
+    const el = audioRef.current;
+    const error = el?.error;
+    if (!el || !error || !src) return;
+    const at = locatorNow();
+    const failure = await audioFailure(error.code, src);
+    // Playing again, or on another file, by the time the answer came.
+    if (el.error !== error) return;
+    if (failure === 'format' && retriedRef.current === src) {
+      setError('player.error.formatUnplayable');
+      return;
+    }
+    // Kept for when the file is asked for again.
+    pendingSeekRef.current ??= {
+      trackIdx: at.trackIdx,
+      positionMs: at.positionMs,
+      autoplay: failure === 'format' && playing,
+    };
+    if (failure === 'format') {
+      // A server back from a restart answers now: the file gets a second go.
+      retriedRef.current = src;
+      el.load();
+      return;
+    }
+    setPlaying(false);
+    setBuffering(false);
+    void recordCheckpoint(id, 'pause', at);
+    toast.show(t('player.toast.connectionLost'));
+  };
+
   const onEnded = () => {
-    if (trackIdx < tracks.length - 1) {
-      pendingSeekRef.current = { trackIdx: trackIdx + 1, positionMs: 0, autoplay: true };
+    const next = tracks[trackIdx + 1];
+    if (next) {
+      const asleep =
+        sleepChapterEnd &&
+        chapterEndPassed(chapters, playedToRef.current, next.startMsAbsolute) !== null;
+      pendingSeekRef.current = { trackIdx: trackIdx + 1, positionMs: 0, autoplay: !asleep };
+      if (asleep) {
+        setPlaying(false);
+        sleepNow();
+      }
       setTrackIdx(trackIdx + 1);
       setPositionMs(0);
       setSeekVersion((v) => v + 1);
@@ -471,16 +543,18 @@ export function PlayerPage() {
   const seekTo = useCallback(
     (absMs: number, reason: JumpReason) => {
       if (tracks.length === 0) return;
-      const clamped = Math.max(0, Math.min(absMs, Math.max(0, totalMs - 200)));
+      const clamped = Math.max(0, totalMs > 0 ? Math.min(absMs, totalMs - 200) : absMs);
       setReturnPoint(audioReturnAfterJump(bookMsRef.current, clamped, reason));
       bookMsRef.current = clamped;
+      playedToRef.current = clamped;
       let t = 0;
       for (let i = 0; i < tracks.length; i++) {
         if (clamped >= tracks[i]!.startMsAbsolute) t = i;
       }
       const within = clamped - tracks[t]!.startMsAbsolute;
       const el = audioRef.current;
-      if (t === trackIdx && el && el.readyState >= 1) {
+      // After a failure the place waits for the file to be asked for again.
+      if (t === trackIdx && el && el.readyState >= 1 && !el.error) {
         el.currentTime = within / 1000;
       } else {
         pendingSeekRef.current = { trackIdx: t, positionMs: within, autoplay: playing };
@@ -498,9 +572,9 @@ export function PlayerPage() {
   const togglePlay = useCallback(() => {
     const el = audioRef.current;
     if (!el) return;
-    if (el.paused) void el.play().catch(() => toast.show(t('player.toast.playbackBlocked')));
+    if (el.paused || el.error) play();
     else el.pause();
-  }, [toast, t]);
+  }, [play]);
 
   // Play → durable checkpoint with explicit intent. Pressing play is a
   // deliberate act, so it takes the progress claim back for this session:
@@ -510,9 +584,9 @@ export function PlayerPage() {
   const onPlay = () => {
     setPlaying(true);
     lastHeartbeatRef.current = Date.now();
-    const el = audioRef.current;
-    const ms = el && Number.isFinite(el.currentTime) ? el.currentTime * 1000 : positionMs;
-    void recordCheckpoint(id, 'seek', locatorFor(trackIdx, ms));
+    // A timer that ran out while the book was paused has nothing left to stop.
+    setSleepUntil((until) => (until && until <= Date.now() ? null : until));
+    void recordCheckpoint(id, 'seek', locatorNow());
   };
 
   // Pause → durable checkpoint with explicit intent.
@@ -562,7 +636,7 @@ export function PlayerPage() {
         /* action unsupported on this platform */
       }
     };
-    set('play', () => void audioRef.current?.play());
+    set('play', play);
     set('pause', () => audioRef.current?.pause());
     set('seekbackward', (d) =>
       seekToRef.current(bookMsRef.current - (d.seekOffset ?? skip.back) * 1000, 'progression'),
@@ -591,12 +665,22 @@ export function PlayerPage() {
         set(a, null);
       }
     };
-  }, [detail, skip.back, skip.fwd, tracks, trackIdx]);
+  }, [detail, skip.back, skip.fwd, tracks, trackIdx, play]);
 
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
     navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
   }, [playing]);
+
+  // The lock screen lets go of the book when the player does.
+  useEffect(
+    () => () => {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = 'none';
+    },
+    [],
+  );
 
   useEffect(publishPositionState, [speed, trackIdx, publishPositionState]);
 
@@ -753,7 +837,7 @@ export function PlayerPage() {
 
   if (error) {
     return (
-      <div className="player-page">
+      <main className="player-page">
         <div className="empty-state" style={{ margin: 'auto' }}>
           <h2>{t('player.error.title')}</h2>
           <p>{t(error)}</p>
@@ -761,24 +845,24 @@ export function PlayerPage() {
             {t('player.backToDetails')}
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
   if (!detail) {
     return (
-      <div className="player-page" aria-busy="true">
+      <main className="player-page" aria-busy="true">
         <div
           style={{ margin: 'auto' }}
           className="spinner"
           role="status"
           aria-label={t('common.loading')}
         />
-      </div>
+      </main>
     );
   }
   if (!support.supported) {
     return (
-      <div className="player-page">
+      <main className="player-page">
         <div className="empty-state" style={{ margin: 'auto' }}>
           <h2>{t('player.error.formatTitle')}</h2>
           {support.reason && <p>{t(support.reason, { format: support.format })}</p>}
@@ -786,7 +870,7 @@ export function PlayerPage() {
             {t('player.backToDetails')}
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -811,7 +895,7 @@ export function PlayerPage() {
     detail.book.pair && detail.book.pair.status !== 'candidate' ? detail.book.pair : null;
 
   return (
-    <div
+    <main
       className="player-page"
       style={ambient ? ({ '--pl-ambient': ambient } as React.CSSProperties) : undefined}
     >
@@ -826,7 +910,7 @@ export function PlayerPage() {
         onWaiting={() => setBuffering(true)}
         onPlaying={() => setBuffering(false)}
         onRateChange={publishPositionState}
-        onError={() => setError('player.error.formatUnplayable')}
+        onError={() => void onError()}
       />
       <div className="player-top">
         <button
@@ -1142,7 +1226,7 @@ export function PlayerPage() {
               step={0.05}
               value={speed}
               aria-label={t('player.speed.label')}
-              onChange={(e) => setSpeed(Number(e.target.value))}
+              onChange={(e) => pickSpeed(Number(e.target.value))}
             />
             <div className="chip-row" style={{ flexWrap: 'wrap', marginTop: 8 }}>
               {SPEEDS.map((s) => (
@@ -1150,7 +1234,7 @@ export function PlayerPage() {
                   key={s}
                   className="chip"
                   aria-pressed={Math.abs(speed - s) < 0.001}
-                  onClick={() => setSpeed(s)}
+                  onClick={() => pickSpeed(s)}
                 >
                   {t('player.speed.rate', { rate: s })}
                 </button>
@@ -1167,7 +1251,7 @@ export function PlayerPage() {
                 <button
                   key={s}
                   aria-pressed={skip.back === s}
-                  onClick={() => setSkip({ ...skip, back: s })}
+                  onClick={() => pickSkip({ ...skip, back: s })}
                 >
                   {t('player.skip.seconds', { n: s })}
                 </button>
@@ -1181,7 +1265,7 @@ export function PlayerPage() {
                 <button
                   key={s}
                   aria-pressed={skip.fwd === s}
-                  onClick={() => setSkip({ ...skip, fwd: s })}
+                  onClick={() => pickSkip({ ...skip, fwd: s })}
                 >
                   {t('player.skip.seconds', { n: s })}
                 </button>
@@ -1280,7 +1364,9 @@ export function PlayerPage() {
                   seekTo(bookmarkAbsMs(a), 'bookmark');
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  // The row's own keys, not those of the Delete inside it.
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
                     setSheet('none');
                     seekTo(bookmarkAbsMs(a), 'bookmark');
                   }
@@ -1313,6 +1399,6 @@ export function PlayerPage() {
             ))}
         </Sheet>
       )}
-    </div>
+    </main>
   );
 }

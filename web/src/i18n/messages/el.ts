@@ -10,13 +10,12 @@ const messages: Record<string, string> = {
   'common.delete': 'Διαγραφή',
   'common.remove': 'Αφαίρεση',
   'common.retry': 'Δοκίμασε ξανά',
+  'common.loadFailed': 'Δεν ήταν δυνατή η φόρτωση αυτή τη στιγμή.',
   'common.back': 'Πίσω',
   'common.continue': 'Συνέχεια',
   'common.edit': 'Επεξεργασία',
   'common.loading': 'Φόρτωση',
   'common.dismiss': 'Απόρριψη',
-  'common.yes': 'Ναι',
-  'common.no': 'Όχι',
   'common.unknown': 'Άγνωστο',
   'common.ebook': 'Ηλεκτρονικό βιβλίο',
   'common.audiobook': 'Ηχητικό βιβλίο',
@@ -522,15 +521,6 @@ const messages: Record<string, string> = {
   'library.book.languageSet': 'Η γλώσσα ορίστηκε σε {name}',
   'library.book.languageAuto': 'Η γλώσσα ακολουθεί ξανά το αρχείο',
   'library.book.languageFailed': 'Δεν ήταν δυνατή η αλλαγή της γλώσσας.',
-  'library.pair.handoffReady':
-    'Η μετάβαση ανάγνωσης/ακρόασης είναι έτοιμη - {pct}% των προτάσεων εναλλάσσονται με ακρίβεια· το υπόλοιπο είναι κατά προσέγγιση ή μη διαθέσιμο.',
-  'library.pair.candidate': 'Βρέθηκε μια πιθανή αντίστοιχη έκδοση - έλεγξέ την στην Αντιστοίχιση.',
-  'library.pair.linkedUnaligned':
-    'Η αντιστοιχισμένη έκδοση συνδέθηκε. Η εναλλαγή ανάμεσα σε κείμενο και ήχο δεν είναι διαθέσιμη μέχρι να ολοκληρωθεί η ευθυγράμμιση.',
-  'library.pair.unalignedNote':
-    'Δεν έχει ευθυγραμμιστεί ακόμα - η εναλλαγή ανάμεσα σε εκδόσεις δεν είναι διαθέσιμη μέχρι να ολοκληρωθεί η ευθυγράμμιση.',
-  'library.pair.manualLinkNote':
-    'Επίλεξε ένα ηλεκτρονικό βιβλίο και ένα ηχητικό βιβλίο του ίδιου έργου. Η ευθυγράμμιση εκτελείται μετά τη σύνδεση· η εναλλαγή ανάμεσα σε εκδόσεις δεν είναι διαθέσιμη μέχρι να ολοκληρωθεί η ευθυγράμμιση.',
   'library.pair.switchUnaligned':
     'Έχεις και {kind, select, ebook {το ηχητικό βιβλίο} other {το ηλεκτρονικό βιβλίο}}. Η χρονομέτρηση των δύο μαζί δεν έχει ολοκληρωθεί, οπότε η μετάβαση ανάμεσά τους θα ξεκινά προς το παρόν από την αρχή.',
   'library.download.inProgress': 'Λήψεις σε εξέλιξη',
@@ -658,7 +648,6 @@ const messages: Record<string, string> = {
   'reader.readAlong.rate': '{rate}×',
   'reader.readAlong.stop': 'Διακοπή ανάγνωσης με τον ήχο',
   'reader.readAlong.audiobookFailed': 'Δεν ήταν δυνατή η φόρτωση του ηχητικού βιβλίου.',
-  'reader.readAlong.playFailed': 'Δεν ήταν δυνατή η αναπαραγωγή αυτού του ήχου.',
   'reader.readAlong.formatFailed':
     'Αυτή η μορφή ήχου δεν μπόρεσε να αναπαραχθεί από το πρόγραμμα περιήγησής σου.',
   'reader.readAlong.hint':
@@ -878,6 +867,7 @@ const messages: Record<string, string> = {
   'player.bookmarks.couldNotDelete': 'Δεν ήταν δυνατή η διαγραφή του σελιδοδείκτη.',
   'player.toast.finished': 'Ολοκληρώθηκε - μπράβο',
   'player.toast.playbackBlocked': 'Η αναπαραγωγή μπλοκαρίστηκε - πάτησε ξανά αναπαραγωγή',
+  'player.toast.connectionLost': 'Η σύνδεση διακόπηκε. Πάτησε αναπαραγωγή για να ξαναδοκιμάσεις.',
   'player.handoff.startingBefore':
     '{n, plural, one {Ξεκινά # δευτερόλεπτο πριν τη θέση ανάγνωσής σου, ώστε να μη σου χαλάσει τίποτα} other {Ξεκινά # δευτερόλεπτα πριν τη θέση ανάγνωσής σου, ώστε να μη σου χαλάσει τίποτα}}',
   'player.handoff.fromPosition': 'Συνέχεια από τη θέση ανάγνωσής σου',
@@ -1122,13 +1112,12 @@ const messages: Record<string, string> = {
   'settings.overview.aligned': '{n} ευθυγραμμισμένα',
   'settings.overview.processing': 'Επεξεργασία',
   'settings.overview.running': 'σε εξέλιξη',
-  'settings.overview.idle': 'ανενεργό',
   'settings.overview.waiting': '{n} σε αναμονή',
   'settings.overview.failed': '{n} απέτυχαν',
   'settings.overview.aligningNewMatches': 'Ευθυγράμμιση νέων αντιστοιχίσεων',
   'settings.overview.manual': 'Χειροκίνητο',
   'settings.overview.ready': 'Έτοιμο',
-  'settings.overview.setUp': 'Ρυθμισμένο',
+  'settings.overview.setUp': 'Ρύθμιση',
   'settings.overview.toAlign': 'προς ευθυγράμμιση',
   'settings.overview.needed': 'απαιτείται',
   'settings.overview.unavailable': 'Μη διαθέσιμο',
@@ -1229,10 +1218,6 @@ const messages: Record<string, string> = {
     'Οι λήψεις είναι ανά τίτλο και ρητές - διαχειρίσου τις από τη σελίδα κάθε βιβλίου.',
   'settings.jobs.title': 'Δραστηριότητα παρασκηνίου',
   'settings.jobs.none': 'Καμία εργασία παρασκηνίου ακόμα.',
-  'settings.jobs.type':
-    '{type, select, align {Ευθυγράμμιση με το κείμενο} model-download {Λήψη μοντέλου} scan {Σάρωση βιβλιοθήκης} index-ebook {Ευρετηρίαση ηλεκτρονικού βιβλίου} index-audio {Ευρετηρίαση ηχητικού βιβλίου} pair-scan {Αναζήτηση ζευγών} other {{type}}}',
-  'settings.jobs.state':
-    '{state, select, done {Ολοκληρώθηκε} failed {Απέτυχε} cancelled {Ακυρώθηκε} running {Σε εξέλιξη} other {Σε αναμονή}}',
   'settings.account.title': 'Λογαριασμός',
   'settings.account.signedInAs': 'Συνδεδεμένος ως',
   'settings.account.role':
@@ -1292,7 +1277,6 @@ const messages: Record<string, string> = {
   'settings.keys.couldNotRevoke': 'Δεν ήταν δυνατή η ανάκλησή του.',
   'settings.keys.namePlaceholder': 'Για τι χρησιμεύει; π.χ. Claude Code',
   'settings.keys.creating': 'Δημιουργία…',
-  'settings.keys.newKey': 'Νέο κλειδί',
   'settings.keys.connect': 'Σύνδεση πράκτορα',
   'settings.keys.preparing': 'Προετοιμασία…',
   'settings.keys.manualKey': 'Ή δημιουργήστε ένα κλειδί με το χέρι, για ένα script',
@@ -1400,8 +1384,6 @@ const messages: Record<string, string> = {
   'stats.when.less': 'λιγότερο',
   'stats.when.more': 'περισσότερο',
   'stats.when.cell': '{day}, {hour}: {time}',
-  'stats.when.weekdays': 'Καθημερινές',
-  'stats.when.weekends': 'Σαββατοκύριακα',
   'stats.when.split':
     'Το {weekdayPct}% της ανάγνωσής σου είναι τις καθημερινές, το {weekendPct}% το Σαββατοκύριακο.',
   'stats.best.title': 'Η καλύτερη ώρα σου για ανάγνωση',
@@ -1427,8 +1409,6 @@ const messages: Record<string, string> = {
   'stats.split.reading': 'Ανάγνωση',
   'stats.split.listening': 'Ακρόαση',
   'stats.split.words': '{n, plural, one {# λέξη διαβασμένη} other {# λέξεις διαβασμένες}}',
-  'stats.split.wordsUnknown':
-    'Οι λέξεις μετρούνται για βιβλία των οποίων το μήκος γνωρίζει ο διακομιστής· κανένα από αυτής της εβδομάδας δεν ήταν τέτοιο.',
   'stats.split.pace': 'περίπου {n} λέξεις ανά λεπτό',
   'stats.split.sitting': 'Μια τυπική συνεδρία διαρκεί {time}· η μεγαλύτερη ήταν {longest}.',
   'stats.books.title': 'Σε εξέλιξη',
@@ -1450,7 +1430,7 @@ const messages: Record<string, string> = {
   'stats.alltime.truncated':
     'Εμφανίζονται οι πιο πρόσφατες συνεδρίες· οι παλαιότερες μετρούν ακόμα στα σύνολα.',
   'stats.strip.title': 'Η εβδομάδα σου',
-  'stats.strip.empty': 'Τα στατιστικά ανάγνωσής σου θα εμφανιστούν εδώ.',
+  'stats.strip.sittings': '{n, plural, one {# συνεδρία} other {# συνεδρίες}}',
   'stats.strip.open': 'Δες τα στατιστικά σου',
 
   // friends
@@ -1767,7 +1747,6 @@ const messages: Record<string, string> = {
   'share.sheet.copyFailed': 'Επίλεξε και αντέγραψε τον σύνδεσμο',
   'share.sheet.native': 'Κοινή χρήση…',
   'share.sheet.text': 'Ο/Η {name} μοιράστηκε το {title} μαζί σου στο ReadPort',
-  'share.sheet.creating': 'Δημιουργία συνδέσμου…',
   'share.sheet.failed': 'Δεν ήταν δυνατή η δημιουργία συνδέσμου αυτή τη στιγμή.',
   'share.page.checking': 'Έλεγχος του συνδέσμου…',
   'share.page.invalidTitle': 'Αυτός ο σύνδεσμος κοινής χρήσης δεν ισχύει πια',

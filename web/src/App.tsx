@@ -1,4 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+// Every stylesheet, in the order they override one another. Left to arrive
+// with the pages that use them, the order would be the one they were opened in.
+import './whatsnew/whatsnew.css';
+import './styles/languages.css';
+import './components/apps.css';
+import './styles/share.css';
+import './stats/stats.css';
+import './pages/reading-now.css';
+import './translations/translations.css';
+import './friends/friends-bar.css';
+import './reader/places.css';
+import './reader/continuity.css';
+import './reader/beyond.css';
+import './styles/notes.css';
+import './pages/pairs.css';
+import './styles/immersive.css';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   createBrowserRouter,
   Link,
@@ -7,18 +23,19 @@ import {
   RouterProvider,
   useLocation,
   useParams,
+  useRouteError,
 } from 'react-router-dom';
 import { AUTO_SHELVES } from '@readport/shared';
 import { SessionProvider, useSession } from './state/session';
 import { I18nProvider, useT } from './i18n';
+import { useFormat } from './i18n/useFormat';
 import { WhatsNew } from './whatsnew/WhatsNew';
 import { DownloadsPill } from './components/DownloadsPill';
 import { UpdateCard } from './components/UpdateCard';
 import { resumeInterruptedDownloads } from './offline/downloads';
-import { FriendsPage } from './pages/FriendsPage';
 import { ShelvesProvider, useShelves } from './state/shelves';
 import { FacetsProvider } from './state/facets';
-import { Drawer, Sheet, ToastProvider, useSheetClose } from './components/ui';
+import { Drawer, LoadFailed, Sheet, ToastProvider, useSheetClose } from './components/ui';
 import { Sidebar } from './components/Sidebar';
 import {
   IconChevronRight,
@@ -34,22 +51,26 @@ import {
 import { startMarkDelivery } from './marks/outbox';
 import { startProgressLifecycle } from './progress/engine';
 import { LoginPage } from './pages/AuthPages';
-import { SetupWizard } from './pages/SetupWizard';
-import { JoinPage } from './pages/JoinPage';
-import { SharePage } from './pages/SharePage';
-import { PeoplePage } from './pages/PeoplePage';
 import { LibraryPage } from './pages/LibraryPage';
 import { ReadingListPage } from './pages/ReadingListPage';
 import { BookPage } from './pages/BookPage';
-import { ReaderPage } from './reader/ReaderPage';
-import { PlayerPage } from './player/PlayerPage';
-import { StatsPage } from './pages/StatsPage';
-import { NotesPage } from './pages/NotesPage';
-import { NotesBookPage } from './pages/NotesBookPage';
-import { NotesExportPage } from './pages/NotesExportPage';
-import { PairsPage } from './pages/PairsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import './styles/immersive.css';
+import { fetchPages, laterPage } from './lib/laterPage';
+
+const ReaderPage = laterPage(() => import('./reader/ReaderPage').then((m) => m.ReaderPage));
+const PlayerPage = laterPage(() => import('./player/PlayerPage').then((m) => m.PlayerPage));
+const NotesPage = laterPage(() => import('./pages/NotesPage').then((m) => m.NotesPage));
+const NotesBookPage = laterPage(() => import('./pages/NotesBookPage').then((m) => m.NotesBookPage));
+const NotesExportPage = laterPage(() =>
+  import('./pages/NotesExportPage').then((m) => m.NotesExportPage),
+);
+const StatsPage = laterPage(() => import('./pages/StatsPage').then((m) => m.StatsPage));
+const FriendsPage = laterPage(() => import('./pages/FriendsPage').then((m) => m.FriendsPage));
+const PairsPage = laterPage(() => import('./pages/PairsPage').then((m) => m.PairsPage));
+const SettingsPage = laterPage(() => import('./pages/SettingsPage').then((m) => m.SettingsPage));
+const PeoplePage = laterPage(() => import('./pages/PeoplePage').then((m) => m.PeoplePage));
+const SharePage = laterPage(() => import('./pages/SharePage').then((m) => m.SharePage));
+const JoinPage = laterPage(() => import('./pages/JoinPage').then((m) => m.JoinPage));
+const SetupWizard = laterPage(() => import('./pages/SetupWizard').then((m) => m.SetupWizard));
 
 /** Whether the rail is showing. Remembered per browser, like the theme. */
 function useSidebarCollapsed(): [boolean, (v: boolean) => void] {
@@ -143,6 +164,7 @@ function ShelfHeaderButton({
   onDock: () => void;
 }) {
   const t = useT();
+  const f = useFormat();
   const { overview } = useShelves();
   const location = useLocation();
   // The button doubles as a "you are here": on a phone the header is the only
@@ -153,8 +175,11 @@ function ShelfHeaderButton({
     if (location.pathname === '/reading-list') return t('shelves.readingList');
     if (location.pathname === '/shelf/on-this-device') return t('shelves.on-this-device');
     if (location.pathname === '/shelf/hidden') return t('shelves.hidden');
-    const facet = /^\/browse\/[a-z]+\/(.+)$/.exec(location.pathname);
-    if (facet) return decodeURIComponent(facet[1]!);
+    const facet = /^\/browse\/([a-z]+)\/(.+)$/.exec(location.pathname);
+    if (facet) {
+      const value = decodeURIComponent(facet[2]!);
+      return facet[1] === 'language' ? f.languageListName(value) : value;
+    }
     const auto = /^\/shelf\/([a-z-]+)$/.exec(location.pathname);
     const shelf = AUTO_SHELVES.find((s) => s.id === auto?.[1]);
     return shelf ? t(`shelves.${shelf.id}` as const) : null;
@@ -179,6 +204,27 @@ function ShelfHeaderButton({
       <IconShelf size={18} />
       <span className="app-header__shelvesname">{current}</span>
     </button>
+  );
+}
+
+function Loading() {
+  const t = useT();
+  return (
+    <div className="auth-page" aria-busy="true">
+      <div className="spinner" role="status" aria-label={t('common.loading')} />
+    </div>
+  );
+}
+
+/** A page that broke, or never arrived. The rest of the app is still around it. */
+function PageFailed() {
+  const t = useT();
+  const err = useRouteError();
+  useEffect(() => console.error(err), [err]);
+  return (
+    <main className="app-main" id="main-content" tabIndex={-1}>
+      <LoadFailed onRetry={() => location.reload()}>{t('common.loadFailed')}</LoadFailed>
+    </main>
   );
 }
 
@@ -283,6 +329,13 @@ function Shell() {
     pane()?.scrollTo({ top: 0 });
   }, [location.key]);
 
+  // The other pages, once this one has had what it needs.
+  useEffect(() => {
+    if (phase === 'loading') return;
+    const timer = setTimeout(fetchPages, 2000);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
   // What was being saved offline when the app was last closed carries on,
   // once there is a signed-in reader for it to belong to.
   useEffect(() => {
@@ -304,13 +357,7 @@ function Shell() {
     return () => document.removeEventListener('keydown', onKey);
   }, [collapsed, setCollapsed]);
 
-  if (phase === 'loading') {
-    return (
-      <div className="auth-page" aria-busy="true">
-        <div className="spinner" role="status" aria-label={t('common.loading')} />
-      </div>
-    );
-  }
+  if (phase === 'loading') return <Loading />;
   if (phase === 'setup') return <SetupWizard onDone={() => setSetupSkipped(true)} />;
   const join = /^\/join\/([A-Za-z0-9_-]+)$/.exec(location.pathname);
   // A share link opened without an account is the one page a stranger may
@@ -400,13 +447,17 @@ function Shell() {
         </>
       )}
       {immersive ? (
-        <Outlet />
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       ) : (
         <div className="app-body">
           <div className="app-rail">
             <Sidebar onCollapse={() => setCollapsed(true)} />
           </div>
-          <Outlet />
+          <Suspense fallback={<main className="app-main" id="main-content" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
         </div>
       )}
       {overlay && !immersive && (
@@ -461,7 +512,7 @@ function Shell() {
  * the first: an open sheet, a way back to one of its chapters, the paired
  * edition it had looked up. Keyed by the book, each is a new page.
  */
-function PerBook({ page: Page }: { page: () => React.ReactNode }) {
+function PerBook({ page: Page }: { page: React.ComponentType }) {
   const { id = '' } = useParams();
   return <Page key={id} />;
 }
@@ -470,29 +521,34 @@ const router = createBrowserRouter([
   {
     element: <Shell />,
     children: [
-      { path: '/', element: <LibraryPage /> },
-      // The automatic shelves and the user's own shelves are both the library
-      // page with a different source, so search, the format control and the
-      // sort keep working inside a shelf.
-      { path: '/shelf/u/:shelfId', element: <LibraryPage /> },
-      { path: '/shelf/:autoShelf', element: <LibraryPage /> },
-      // One value of one of the library's own groupings. Same page, same
-      // search and sort - a genre is a shelf the library already had.
-      { path: '/browse/:facetKind/:facetValue', element: <LibraryPage /> },
-      { path: '/reading-list', element: <ReadingListPage /> },
-      { path: '/book/:id', element: <PerBook page={BookPage} /> },
-      { path: '/read/:id', element: <PerBook page={ReaderPage} /> },
-      { path: '/listen/:id', element: <PerBook page={PlayerPage} /> },
-      { path: '/notes', element: <NotesPage /> },
-      { path: '/notes/:bookId', element: <NotesBookPage /> },
-      { path: '/notes/:bookId/export', element: <NotesExportPage /> },
-      { path: '/stats', element: <StatsPage /> },
-      { path: '/friends', element: <FriendsPage /> },
-      { path: '/pairs', element: <PairsPage /> },
-      { path: '/settings', element: <SettingsPage /> },
-      { path: '/settings/people', element: <PeoplePage /> },
-      { path: '/s/:token', element: <SharePage /> },
-      { path: '*', element: <LibraryPage /> },
+      {
+        errorElement: <PageFailed />,
+        children: [
+          { path: '/', element: <LibraryPage /> },
+          // The automatic shelves and the user's own shelves are both the library
+          // page with a different source, so search, the format control and the
+          // sort keep working inside a shelf.
+          { path: '/shelf/u/:shelfId', element: <LibraryPage /> },
+          { path: '/shelf/:autoShelf', element: <LibraryPage /> },
+          // One value of one of the library's own groupings. Same page, same
+          // search and sort - a genre is a shelf the library already had.
+          { path: '/browse/:facetKind/:facetValue', element: <LibraryPage /> },
+          { path: '/reading-list', element: <ReadingListPage /> },
+          { path: '/book/:id', element: <PerBook page={BookPage} /> },
+          { path: '/read/:id', element: <PerBook page={ReaderPage} /> },
+          { path: '/listen/:id', element: <PerBook page={PlayerPage} /> },
+          { path: '/notes', element: <NotesPage /> },
+          { path: '/notes/:bookId', element: <NotesBookPage /> },
+          { path: '/notes/:bookId/export', element: <NotesExportPage /> },
+          { path: '/stats', element: <StatsPage /> },
+          { path: '/friends', element: <FriendsPage /> },
+          { path: '/pairs', element: <PairsPage /> },
+          { path: '/settings', element: <SettingsPage /> },
+          { path: '/settings/people', element: <PeoplePage /> },
+          { path: '/s/:token', element: <SharePage /> },
+          { path: '*', element: <LibraryPage /> },
+        ],
+      },
     ],
   },
 ]);
@@ -504,7 +560,9 @@ export function App() {
         <ToastProvider>
           <ShelvesProvider>
             <FacetsProvider>
-              <RouterProvider router={router} />
+              <Suspense fallback={<Loading />}>
+                <RouterProvider router={router} />
+              </Suspense>
             </FacetsProvider>
           </ShelvesProvider>
         </ToastProvider>

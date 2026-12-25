@@ -5,6 +5,7 @@ import {
   type NotesExportSection,
 } from '@readport/shared';
 import { type TranslateFn } from '../i18n';
+import { isolate } from '../lib/format';
 import { COLOR_LABELS, colorOf } from '../reader/marks';
 import { CHAPTER_ORDER, type ExportOptions } from './exportOptions';
 import {
@@ -28,15 +29,6 @@ import {
 
 /** Chapters it takes before an export by chapter gets a contents page. */
 export const CONTENTS_MIN_CHAPTERS = 4;
-
-const FSI = '⁨';
-const PDI = '⁩';
-/**
- * A name set into a sentence of another direction - a Hebrew title in an
- * English line, "ReadPort" in a Hebrew one - kept whole and in its own
- * direction, so the words and numbers around it stay where they were put.
- */
-export const isolate = (s: string): string => `${FSI}${s}${PDI}`;
 
 const RTL_LETTER = /[֐-ࣿיִ-﷿ﹰ-﻿]/;
 const LETTER = /\p{L}/u;
