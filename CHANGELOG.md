@@ -4,6 +4,81 @@ Notable changes, newest first. Versions follow [semver](https://semver.org);
 while ReadPort is pre-1.0 a minor bump may still change a contract, and
 anything that does is called out under **Upgrading**.
 
+## 0.41.0 - 2026-12-25
+
+A release of repairs. Scanning, playback, offline copies and accounts were
+gone through end to end, along with every page of the interface.
+
+### Your library
+
+- **An unreachable folder no longer empties the library.** When a library
+  folder is empty or cannot be read, which is what an unmounted share looks
+  like, its books stay as they were instead of being marked missing.
+- **Pairs outlive a new copy of the same book.** Retagging an audiobook,
+  embedding a cover in Calibre or copying a file without its date used to throw
+  away the pair and its alignment. They now go only when the text, or the
+  length of the recordings, turns out to have changed.
+- **A moved book is followed** between library folders, and when another file
+  takes its old place.
+- **More EPUBs open as they should:** text in an older encoding such as
+  windows-1255, file names in Hebrew or with a stray `%`, contents entries
+  with formatting inside, and titles that look like a number.
+- A cover search that got no answer says so, and is no longer remembered as a
+  book without a cover.
+
+### Reading and listening
+
+- **A lost connection no longer ends the player.** Press play and the book
+  goes on from where it stopped, or from where you moved it meanwhile. Reading
+  along does the same.
+- **The "end of chapter" sleep timer** stops at the end of the chapter in
+  audiobooks with a file for each chapter too.
+- **Opening the player no longer overwrites** the speed and skip lengths
+  chosen on another device.
+- A chapter or a page that fails to load offers to try again, and the place
+  you had reached is not written over meanwhile.
+- A book replaced on the server is downloaded afresh; its old chapters are
+  never left beside new ones.
+
+### Interface
+
+- Small controls have a full-size touch area on a phone, buttons respond to a
+  press, and hover effects no longer stick after a tap.
+- The wide layouts of the library, settings, statistics and pairing pages were
+  straightened out, in both directions of writing.
+- The reader and the player are landmarks for a screen reader, dimmed text is
+  readable, and Escape closes only the dialog in front.
+- Statistics start the week on the day your region does, and the streak in the
+  library agrees with the one on the statistics page.
+- English and Hebrew wording was edited throughout. Background jobs in Settings
+  are named in every language.
+
+### Security
+
+- Changing your password signs out every other session, also when you came in
+  through a sign-in proxy, and guessing the current one is limited to 10 tries
+  in 5 minutes.
+- An admin who is demoted, disabled or deleted takes along the invitations they
+  had open.
+- Signing out while the server cannot be reached says so instead of showing the
+  sign-in page over a session that is still open.
+- A session is renewed only by calls to the API, so a share page kept by a
+  cache in between never carries somebody's cookie.
+- A cover offered from a book's other format is not shown to somebody that
+  format is hidden from.
+- A crafted EPUB can no longer hold up the server through its contents page or
+  a malformed tag.
+
+### Running it
+
+- A restart no longer counts against the jobs it interrupts, and Retry gives a
+  failed job all its attempts back.
+- A full disk during the alignment model's download fails that job. It used to
+  stop the server.
+- One stored setting this version does not accept no longer resets the others,
+  library folders included.
+- Matching a large library's ebooks and audiobooks no longer blocks the server.
+
 ## 0.40.2 - 2026-11-25
 
 ### Fixed

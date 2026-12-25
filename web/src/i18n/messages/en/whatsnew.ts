@@ -24,6 +24,12 @@ export const whatsnew = {
   'whatsnew.update.later': 'Not now',
 
   // ---------------------------------------------------------------- 0.29.0
+  'whatsnew.release.listeningResumes':
+    'If the connection drops while you listen, press play and the book goes on from where it stopped. The "end of chapter" sleep timer also works in audiobooks with a file for each chapter.',
+  'whatsnew.release.libraryStays':
+    'Books keep their pairs, highlights and places when their folder is out of reach for a while, or when a file is retagged, renamed or moved.',
+  'whatsnew.release.interfacePolish':
+    'Buttons are easier to hit on a phone, a page that fails to load offers to try again, and the wording is clearer throughout.',
   'whatsnew.release.highlightIphone':
     'Highlighting works on an iPhone: a tap on Highlight, a colour, Note or Share in the menu over selected words now does what it says, in Safari and in Chrome.',
   'whatsnew.release.highlightAlways':

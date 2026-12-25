@@ -35,6 +35,14 @@ export interface ChangelogRelease {
 
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: '0.41.0',
+    items: [
+      { emoji: '🎧', key: 'listeningResumes' },
+      { emoji: '📚', key: 'libraryStays' },
+      { emoji: '✨', key: 'interfacePolish' },
+    ],
+  },
+  {
     version: '0.40.2',
     items: [{ emoji: '📱', key: 'highlightIphone' }],
   },
