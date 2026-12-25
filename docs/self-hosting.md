@@ -270,7 +270,8 @@ to sign in.
 
 - `RP_JOB_CONCURRENCY` (default 2) bounds simultaneous alignments; scans,
   indexing, pairing and model downloads run in their own lanes beside them.
-  A job interrupted by a container restart is re-queued, not failed.
+  A job interrupted by a container restart is re-queued, not failed, and the
+  restart does not count as one of its attempts.
 - The compose file sets container memory limits; adjust to taste.
 - **Aligning a book is the only heavy compute here, and it is CPU-bound.**
   At the default `standard` precision a six-hour audiobook takes about six
@@ -288,6 +289,21 @@ to sign in.
 - For big libraries, run the dedicated worker:
   `docker compose --profile worker up -d` with `RP_INLINE_WORKER=0` on the
   web service. Both share `/data` (same host volume) safely.
+
+## When files change, move or go away
+
+ReadPort looks at the library folders every `RP_SCAN_INTERVAL_MINUTES`.
+
+- **A folder that is empty or cannot be read** is taken for a share that is not
+  mounted: its books stay as they were, and the log says how many. To retire a
+  folder, remove it from the settings.
+- **A file that is gone** from a folder that can be read marks its book missing.
+  Nothing about it is deleted, and it is back once the file is.
+- **A file that moved or was renamed** is recognised by its content and keeps
+  its marks, places and pair.
+- **A file that was replaced** is indexed again. Its pair and alignment stay
+  when the text (or the length of each recording) is the same, and go when it
+  is not.
 
 ## Backup and restore
 

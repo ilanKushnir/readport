@@ -130,7 +130,7 @@ The agent API requires a key; sessions remain for the ordinary browser API.
 | POST   | `/api/auth/logout`      |                                                                                                                        |
 | GET    | `/api/auth/me`          | `{user, via, needsLibraries, librariesEnvPinned, locale}`                                                              |
 | PATCH  | `/api/auth/me`          | own display name                                                                                                       |
-| POST   | `/api/auth/password`    | own password (current + new); revokes other sessions                                                                   |
+| POST   | `/api/auth/password`    | own password (current + new), 10 tries in 5 minutes; revokes every other session                                       |
 
 `libraries` in the status payload covers all three folder lists - `ebookDirs`,
 `audiobookDirs` and `alignmentDirs` - each with a flag saying whether an
@@ -243,7 +243,8 @@ nothing), `dismissed` (a curator said no) or `has-cover`. `source` is
 the catalogue it came from: `apple`, `audible`, `google`, `openlibrary`. Only
 the catalogues in the `coverSources` setting are asked, and a lookup is asked
 again after a fortnight or when a catalogue has been ticked since. `canLook`
-is false when none are. Accepting gives the cover to the book's other format
+is false when none are. A lookup asked for with `?look=1` that no catalogue
+answered is `502 sources-unreachable`, and is not remembered as `none`. Accepting gives the cover to the book's other format
 too when that has none of its own; `ids` names every book that changed. A
 summary's `coverFound` says the cover shown is a picked one and where it came
 from; `coverV` changes whenever the cover file does, so a client that puts it

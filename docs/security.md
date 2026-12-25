@@ -53,7 +53,11 @@
   sources it is ignored and a warning is logged (fail closed). ReadPort also
   warns, once, if it notices `X-Forwarded-For` arriving while the address it
   is counting is itself a private one.
-- Sessions expire (default 30 days) and are deleted on logout.
+- Sessions expire (default 30 days) and are deleted on logout. Use extends
+  one, but only a call to `/api/`: a share page or a static file may be kept by
+  a cache in between, and must never carry a renewed cookie to its next reader.
+- Changing your own password asks for the current one, at most 10 tries in
+  5 minutes, and ends every other session of the account.
 - **Route guarding is keyed on the matched route, not the raw URL.** The
   router matches the percent-decoded path, so a guard that inspected
   `req.url` could be bypassed with `/%61pi/...`. ReadPort checks the
@@ -75,7 +79,8 @@
   them (with a password told in person) or issued a one-time **invite
   link** (`/join/<token>`). Invite tokens are 192-bit random values stored
   only as a SHA-256 hash, carry a preset role, expire (1–30 days, default
-  7), are consumed atomically on acceptance, and can be revoked. Reading an
+  7), are consumed atomically on acceptance, and can be revoked. The unused
+  ones of an admin who is demoted, disabled or deleted go with them. Reading an
   invite reveals only its role and display name; the endpoints are rate
   limited per IP.
 - **Share links are the one public page about a book.** `/s/<token>` and
@@ -153,7 +158,8 @@ password.
 
 ## Offline data and logout
 
-Logout is revocation. Signing out (or discovering the session invalid)
+Logout is revocation, so it needs the server: when it cannot be reached the
+app says so and stays signed in. Signing out (or discovering the session invalid)
 purges every copy of server **content** this browser holds: the
 downloaded-books Cache Storage bucket, the cached server progress state and
 the download registry. Active downloads are aborted and awaited before the
