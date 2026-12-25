@@ -88,8 +88,12 @@ export function attachUser(ctx: AppContext, req: FastifyRequest, reply?: Fastify
     return;
   }
   const token = (req.cookies ?? {})[SESSION_COOKIE];
+  // Only a call to the API slides the session forward. A page behind a share
+  // link, and the app's own files, may be kept by a cache in between and
+  // handed to the next visitor - who must not be handed this cookie with it.
+  const slides = req.url.startsWith('/api/');
   req.user = token
-    ? resolveSession(ctx.db, ctx.config.sessionSecret, token, ctx.config.sessionDays)
+    ? resolveSession(ctx.db, ctx.config.sessionSecret, token, slides ? ctx.config.sessionDays : 0)
     : null;
   if (req.user) {
     req.authVia = 'session';

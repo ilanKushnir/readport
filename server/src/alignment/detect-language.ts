@@ -1,5 +1,4 @@
 import { francAll } from 'franc';
-import { LANGUAGES } from '@readport/shared';
 
 /**
  * Work out what language a book is in, from the book.
@@ -473,9 +472,4 @@ export function detectLanguageFromWindows(windows: string[]): LanguageGuess | nu
 export function detectLanguageFromText(text: string): LanguageGuess | null {
   if (!text.trim()) return null;
   return detectLanguageFromWindows(sampleWindows(text));
-}
-
-/** True when the romanizer has conventions for this language. */
-export function isSupportedLanguage(code: string): boolean {
-  return LANGUAGES.some((l) => l.code === code);
 }

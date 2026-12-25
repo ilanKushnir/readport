@@ -59,6 +59,7 @@ export function createSession(
   return { token, expiresAt };
 }
 
+/** Who a session is for; `sessionDays` is how far this use of it extends it, 0 for not at all. */
 export function resolveSession(
   db: DB,
   secret: string,

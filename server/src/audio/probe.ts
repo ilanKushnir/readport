@@ -1,6 +1,7 @@
 import { repairMojibake } from '../library/audiobookNaming.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { yearFrom } from '../util/text.js';
 
 const execFileP = promisify(execFile);
 
@@ -77,7 +78,7 @@ export async function probeAudio(filePath: string): Promise<AudioProbe> {
     codec: (audioStream?.codec_name as string | undefined) ?? null,
     genres: splitTagList(tags['genre']),
     narrator: tags['narrator'] ?? tags['composer'] ?? null,
-    year: yearFromTag(tags['date'] ?? tags['year'] ?? tags['originalyear']),
+    year: yearFrom(tags['date'] ?? tags['year'] ?? tags['originalyear']),
   };
 }
 
@@ -92,14 +93,6 @@ function splitTagList(value: string | undefined): string[] {
         .filter((t) => t.length > 0 && t.length <= 60),
     ),
   );
-}
-
-/** A four-digit year out of a tag that may be a year or a full date. */
-function yearFromTag(value: string | undefined): number | null {
-  const m = value ? /(\d{4})/.exec(value) : null;
-  if (!m) return null;
-  const year = Number(m[1]);
-  return year >= 1000 && year <= new Date().getFullYear() + 2 ? year : null;
 }
 
 export interface ExtractCoverOptions {

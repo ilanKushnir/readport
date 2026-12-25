@@ -216,3 +216,15 @@ describe("a curator's word", () => {
     );
   });
 });
+
+describe('searching the library', () => {
+  it('takes per cent signs and underscores as they are written', async () => {
+    db.prepare("UPDATE books SET title = '100% Mystery_Box' WHERE id = 'untagged'").run();
+    const search = async (q: string) =>
+      ids(await request(`/api/library?query=${encodeURIComponent(q)}`));
+    expect(await search('100%')).toEqual(['untagged']);
+    expect(await search('y_b')).toEqual(['untagged']);
+    expect(await search('%')).toEqual(['untagged']);
+    expect(await search('a_lantern')).toEqual([]);
+  });
+});

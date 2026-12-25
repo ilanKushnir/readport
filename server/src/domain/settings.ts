@@ -97,23 +97,22 @@ export function getStoredSettings(db: DB): Partial<Settings> {
     key: string;
     value_json: string;
   }[];
+  // One at a time, and only what the database really holds, so callers can
+  // tell "unset" from "set to the default". Taken together, one value this
+  // version does not accept emptied all of them - the library folders with it.
   const out: Record<string, unknown> = {};
   for (const r of rows) {
+    if (!Object.hasOwn(settingsSchema.shape, r.key)) continue;
     try {
-      out[r.key] = JSON.parse(r.value_json);
+      const value = settingsSchema.shape[r.key as keyof Settings].safeParse(
+        JSON.parse(r.value_json),
+      );
+      if (value.success) out[r.key] = value.data;
     } catch {
       /* ignore corrupt row */
     }
   }
-  const parsed = settingsSchema.partial().safeParse(out);
-  if (!parsed.success) return {};
-  // Same zod caveat as the settings route: `.partial()` still materialises
-  // defaults for missing keys. Report only what the database really holds, so
-  // callers can tell "unset" from "set to the default".
-  const storedKeys = new Set(Object.keys(out));
-  return Object.fromEntries(
-    Object.entries(parsed.data).filter(([k]) => storedKeys.has(k)),
-  ) as Partial<Settings>;
+  return out as Partial<Settings>;
 }
 
 export function resolveSettings(db: DB, env: EnvConfig): { values: Settings; envPinned: string[] } {

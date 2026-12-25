@@ -39,7 +39,7 @@ export interface WorkerHandle {
 export function startWorker(ctx: AppContext, concurrency: number): WorkerHandle {
   const running: Record<Lane, number> = { heavy: 0, download: 0, light: 0 };
   const capacity: Record<Lane, number> = { heavy: concurrency, download: 1, light: 1 };
-  const runningTotal = () => running.heavy + running.download + running.light;
+  const active = new Set<JobRow>();
   let stopped = false;
   let staleSweepAt = 0;
 
@@ -75,6 +75,7 @@ export function startWorker(ctx: AppContext, concurrency: number): WorkerHandle 
       if (!job) return;
       const jobLane = laneOf(job.type);
       running[jobLane] += 1;
+      active.add(job);
 
       // Shared ownership guard: the background heartbeat renews through it,
       // and the SAME guard travels into the handler so every side effect is
@@ -112,6 +113,7 @@ export function startWorker(ctx: AppContext, concurrency: number): WorkerHandle 
           ctx.log.error(`Failed to finish job ${job.id}: ${(err as Error).message}`);
         }
         running[jobLane] -= 1;
+        active.delete(job);
       };
       const handler = JOB_HANDLERS[job.type];
       if (!handler) {
@@ -147,9 +149,13 @@ export function startWorker(ctx: AppContext, concurrency: number): WorkerHandle 
       clearInterval(interval);
       // Give in-flight jobs a moment to checkpoint.
       const deadline = Date.now() + 5000;
-      while (runningTotal() > 0 && Date.now() < deadline) {
+      while (active.size > 0 && Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 100));
       }
+      // An alignment runs for hours and will not be done in five seconds. It
+      // goes back to the queue here: left to be found with its lease run out,
+      // it would count as a crash, and three restarts would fail it for good.
+      for (const job of active) requeueJob(ctx.db, job.id, job.lease_token);
     },
   };
 }

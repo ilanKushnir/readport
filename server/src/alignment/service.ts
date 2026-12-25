@@ -13,7 +13,7 @@ import {
   type Locator,
   type SwitchResolution,
 } from '@readport/shared';
-import { type DB, nowIso } from '../db/index.js';
+import { type DB, nowIso, prepared } from '../db/index.js';
 import { newId } from '../util/ids.js';
 import { rowToSegment, type AlignerResult } from './timings.js';
 
@@ -201,11 +201,10 @@ export function dropPartialAlignment(db: DB, pairId: string): void {
 /** Whether a sync for the pair is running, or waiting its turn. */
 export function syncActive(db: DB, pairId: string): boolean {
   return (
-    db
-      .prepare(
-        `SELECT 1 AS x FROM jobs WHERE dedupe_key = ? AND state IN ('queued','running') LIMIT 1`,
-      )
-      .get(`align:${pairId}`) !== undefined
+    prepared(
+      db,
+      `SELECT 1 AS x FROM jobs WHERE dedupe_key = ? AND state IN ('queued','running') LIMIT 1`,
+    ).get(`align:${pairId}`) !== undefined
   );
 }
 
@@ -281,11 +280,10 @@ export interface AlignmentHandle {
 const tallyCache = new Map<string, { segments: number; exact: number }>();
 
 export function latestAlignment(db: DB, pairId: string): AlignmentHandle | null {
-  const row = db
-    .prepare(
-      `SELECT * FROM alignments WHERE pair_id = ? AND status = 'ready' ORDER BY version DESC LIMIT 1`,
-    )
-    .get(pairId) as Record<string, unknown> | undefined;
+  const row = prepared(
+    db,
+    `SELECT * FROM alignments WHERE pair_id = ? AND status = 'ready' ORDER BY version DESC LIMIT 1`,
+  ).get(pairId) as Record<string, unknown> | undefined;
   if (!row) return null;
   const alignmentId = String(row.id);
   let tally = tallyCache.get(alignmentId);

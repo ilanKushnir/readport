@@ -169,9 +169,13 @@ const VOID_TAGS = new Set([
   'wbr',
 ]);
 
-/** A self-closing tag: its name, then its attributes - quoted values may hold `>` or `/`. */
-const SELF_CLOSING =
-  /<([A-Za-z][\w:.-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/>/g;
+/**
+ * A self-closing tag: its name, then its attributes - quoted values may hold
+ * `>` or `/`. Stops at the next `<`: matched attribute by attribute instead, a
+ * chapter with many stray `<` in its text kept the server busy for minutes.
+ * The name must end where it ends, or a long word is tried split everywhere.
+ */
+const SELF_CLOSING = /<([A-Za-z][\w:.-]*)(?=[\s/])((?:[^"'<>]|"[^"]*"|'[^']*')*)\/>/g;
 
 /**
  * XHTML written the XML way, made safe to read with an HTML parser.

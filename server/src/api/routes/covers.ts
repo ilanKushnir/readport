@@ -44,7 +44,10 @@ export function registerCoverRoutes(app: FastifyInstance, ctx: AppContext): void
       db,
       ctx.config,
     ).values;
-    const found = await coverSuggestions(ctx, id, { look: q.data.look === '1', auto, sources });
+    const look = q.data.look === '1';
+    const found = await coverSuggestions(ctx, id, { look, auto, sources, sees: seesHidden(req) });
+    // Somebody pressed the button and is waiting to be told what became of it.
+    if (look && found.unreachable) return reply.code(502).send({ error: 'sources-unreachable' });
     return {
       state: found.state,
       auto,
@@ -67,7 +70,8 @@ export function registerCoverRoutes(app: FastifyInstance, ctx: AppContext): void
     const idx = Number(n);
     if (!Number.isInteger(idx) || idx < 0 || idx > 16)
       return reply.code(400).send({ error: 'bad-candidate' });
-    const c = candidateFile(ctx, id, idx, resolveSettings(db, ctx.config).values.coverSources);
+    const { coverSources } = resolveSettings(db, ctx.config).values;
+    const c = candidateFile(ctx, id, idx, coverSources, seesHidden(req));
     if (!c || !fs.existsSync(c.file)) return reply.code(404).send({ error: 'not-found' });
     reply.header('content-type', IMAGE_TYPES[c.kind]);
     reply.header('x-content-type-options', 'nosniff');
@@ -87,7 +91,8 @@ export function registerCoverRoutes(app: FastifyInstance, ctx: AppContext): void
     const idx = Number(n);
     if (!Number.isInteger(idx) || idx < 0 || idx > 16)
       return reply.code(400).send({ error: 'bad-candidate' });
-    const ids = acceptCandidate(ctx, id, idx, resolveSettings(db, ctx.config).values.coverSources);
+    const { coverSources } = resolveSettings(db, ctx.config).values;
+    const ids = acceptCandidate(ctx, id, idx, coverSources, seesHidden(req));
     if (ids.length === 0) return reply.code(404).send({ error: 'not-found' });
     const row = db.prepare('SELECT * FROM books WHERE id = ?').get(id) as Record<string, unknown>;
     return { book: bookRowToSummary(ctx, req.user!.id, row, seesHidden(req)), ids };

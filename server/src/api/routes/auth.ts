@@ -207,13 +207,14 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!accountThrottle.allow(acctKey) || !ipThrottle.allow(ipKey)) {
       return reply.code(429).send({ error: 'rate-limited' });
     }
-    // A username, or the email address an account carries: usernames
-    // cannot hold an @, so the one never passes for the other.
-    const byEmail = body.data.username.includes('@');
+    // A username, or the email address an account carries. Only an account
+    // the sign-in proxy made can have an address for its username, and then
+    // the name comes first: it is the one that is unique.
     const row = db
       .prepare(
         `SELECT id, username, password_hash, role, display_name, status FROM users
-          WHERE ${byEmail ? 'lower(email) = lower(?)' : 'lower(username) = lower(?)'}`,
+          WHERE lower(username) = lower(?1) OR (instr(?1, '@') AND lower(email) = lower(?1))
+          ORDER BY lower(username) = lower(?1) DESC LIMIT 1`,
       )
       .get(body.data.username.trim()) as
       | {
@@ -234,7 +235,13 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!(await verifyPassword(body.data.password, row.password_hash))) {
       return reply.code(401).send({ error: 'bad-credentials' });
     }
-    if (row.status !== 'active') return reply.code(403).send({ error: 'account-disabled' });
+    // As the account is now: checking a password takes a while, and an admin
+    // may have disabled it, or changed that password, in the meantime.
+    const now = db.prepare('SELECT password_hash, status FROM users WHERE id = ?').get(row.id) as
+      { password_hash: string; status: string } | undefined;
+    if (now?.password_hash !== row.password_hash)
+      return reply.code(401).send({ error: 'bad-credentials' });
+    if (now.status !== 'active') return reply.code(403).send({ error: 'account-disabled' });
     accountThrottle.reset(acctKey);
     const at = nowIso();
     db.prepare('UPDATE users SET last_login_at = ?, last_seen_at = ? WHERE id = ?').run(

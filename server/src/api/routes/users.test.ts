@@ -415,3 +415,83 @@ describe('an admin choosing an account’s language and address', () => {
     );
   });
 });
+
+describe('an admin who is one no longer', () => {
+  const send = (
+    user: string,
+    url: string,
+    method: 'POST' | 'PATCH' | 'DELETE',
+    payload?: unknown,
+  ) =>
+    app.inject({
+      url,
+      method,
+      remoteAddress: '10.0.0.5',
+      headers: { 'x-rp-test-user': user, 'x-rp-csrf': '1' },
+      ...(payload === undefined ? {} : { payload: payload as never }),
+    });
+  /** A second admin, and an invitation of theirs to become a third. */
+  async function secondAdmin(username: string): Promise<{ id: string; code: string }> {
+    const made = await send('astra', '/api/users', 'POST', {
+      username,
+      password: 'a long enough password',
+      role: 'admin',
+    });
+    const invited = await send(username, '/api/invites', 'POST', { role: 'admin' });
+    return { id: made.json().user.id, code: invited.json().code };
+  }
+  const open = async (code: string) =>
+    (await app.inject({ url: `/api/invites/${code}`, remoteAddress: '203.0.113.77' })).statusCode;
+
+  it.each([
+    ['demoted', { role: 'reader' }],
+    ['disabled', { status: 'disabled' }],
+    ['deleted', null],
+  ])('takes their unused invitations with them when %s', async (how, patch) => {
+    const { id, code } = await secondAdmin(`second-${how}`);
+    expect(await open(code)).toBe(200);
+    const res = patch
+      ? await send('astra', `/api/users/${id}`, 'PATCH', patch)
+      : await send('astra', `/api/users/${id}`, 'DELETE');
+    expect(res.statusCode).toBe(200);
+    expect(await open(code)).toBe(404);
+  });
+});
+
+describe('changing a password', () => {
+  const change = (currentPassword: string) =>
+    app.inject({
+      url: '/api/auth/password',
+      method: 'POST',
+      remoteAddress: '10.0.0.5',
+      headers: { 'x-rp-test-user': 'erin', 'x-rp-csrf': '1' },
+      payload: { currentPassword, newPassword: 'a different long password' },
+    });
+  const sessions = () =>
+    (
+      db
+        .prepare(
+          "SELECT COUNT(*) AS n FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.username = 'erin'",
+        )
+        .get() as { n: number }
+    ).n;
+
+  it('signs out every browser, also when done through the sign-in proxy', async () => {
+    const { id } = db.prepare("SELECT id FROM users WHERE username = 'erin'").get() as {
+      id: string;
+    };
+    createSession(db, SECRET, id, 30);
+    expect(sessions()).toBe(1);
+    const res = await change('a long enough password');
+    expect(res.json()).toMatchObject({ ok: true, revokedOtherSessions: 1 });
+    expect(sessions()).toBe(0);
+  });
+
+  it('is not a way to guess the current one', async () => {
+    const answers: number[] = [];
+    for (let i = 0; i < 11; i++) answers.push((await change('wrong guess')).statusCode);
+    expect(answers.slice(0, 10).every((s) => s === 403)).toBe(true);
+    expect(answers[10]).toBe(429);
+    // Ten password checks, each slow on purpose.
+  }, 30_000);
+});

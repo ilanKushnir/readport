@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { MIGRATIONS } from './migrations.js';
@@ -47,6 +47,21 @@ function migrate(db: DB): void {
       throw err;
     }
   }
+}
+
+const statements = new WeakMap<DB, Map<string, StatementSync>>();
+
+/**
+ * `db.prepare`, kept: for a statement run once per book of a list, where
+ * preparing it again each time costs more than running it does. Only for SQL
+ * with a handful of spellings, since every one of them is held on to.
+ */
+export function prepared(db: DB, sql: string): StatementSync {
+  let known = statements.get(db);
+  if (!known) statements.set(db, (known = new Map()));
+  let statement = known.get(sql);
+  if (!statement) known.set(sql, (statement = db.prepare(sql)));
+  return statement;
 }
 
 export function nowIso(): string {

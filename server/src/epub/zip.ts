@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import posix from 'node:path/posix';
@@ -62,6 +63,17 @@ export interface ZipEntryInfo {
 export type ZipDirIndex = Map<string, ZipEntryInfo>;
 
 /**
+ * An entry's name. A zip says with a flag that its names are UTF-8, many
+ * tools write them so without saying it, and the names then arrive a byte to
+ * a letter: a Hebrew file name nothing in the book matches.
+ */
+function entryName(name: string): string {
+  if (!/[\x80-\xff]/.test(name) || /[^\0-\xff]/.test(name)) return name;
+  const bytes = Buffer.from(name, 'latin1');
+  return isUtf8(bytes) ? bytes.toString('utf8') : name;
+}
+
+/**
  * Stream-extract a zip file into `destDir` under strict limits. Async so the
  * caller's event loop (worker lease heartbeats included) keeps running; the
  * read loop yields between input chunks. The caller owns `destDir` cleanup.
@@ -99,7 +111,7 @@ export async function extractZipToDir(
       failure = new ZipLimitError(`EPUB has more than ${limits.maxEntries} entries`);
       return;
     }
-    const norm = posix.normalize(file.name);
+    const norm = posix.normalize(entryName(file.name));
     if (norm.startsWith('..') || posix.isAbsolute(norm) || norm.includes('\0')) {
       // Hostile or escaping name: never extracted, never indexed.
       return;

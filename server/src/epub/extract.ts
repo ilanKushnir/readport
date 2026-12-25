@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import posix from 'node:path/posix';
+import { decodeText } from './decode.js';
 import { parseEpub, makeZipDirStore, opfRelative, type ParsedEpub } from './parse.js';
 import { extractZipToDir, EPUB_ZIP_LIMITS } from './zip.js';
 import { sanitizeChapter } from './sanitize.js';
@@ -106,6 +107,10 @@ export async function extractEpub(
     let cum = 0;
     let totalTextBytes = 0;
 
+    // Every page listed, none of them here: an error to show, not a blank book.
+    if (!epub.spine.some((item) => store.has(opfRelative(epub.opfDir, item.href))))
+      throw new Error('None of the chapters this EPUB lists are in the file');
+
     const lang = epub.meta.language ?? 'en';
     for (const item of epub.spine) {
       const zipPath = opfRelative(epub.opfDir, item.href);
@@ -114,7 +119,7 @@ export async function extractEpub(
         throw new Error(`EPUB chapter ${zipPath} exceeds the ${MAX_CHAPTER_BYTES} byte limit`);
       }
       const raw = store.read(zipPath, MAX_CHAPTER_BYTES);
-      const html = raw ? raw.toString('utf8') : '';
+      const html = raw ? decodeText(raw) : '';
       const clean = sanitizeChapter(html, zipPath, knownFiles);
       totalTextBytes += clean.text.length;
       if (totalTextBytes > MAX_TOTAL_TEXT_BYTES) {

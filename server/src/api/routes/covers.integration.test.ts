@@ -297,6 +297,32 @@ describe('finding a cover', () => {
     expect(asked.slice(before).every((u) => /openlibrary|archive\.org/.test(u))).toBe(true);
   });
 
+  it('does not take silence for an answer', async () => {
+    const look = () => as('cyd', '/api/books/lantern-a/cover-suggestions?look=1');
+    const lookup = () =>
+      db.prepare("SELECT * FROM cover_lookups WHERE book_id = 'lantern-a'").get();
+    await look();
+    const before = lookup();
+    expect(before).toBeDefined();
+    const network = vi.mocked(globalThis.fetch);
+    network.mockImplementation(async () => {
+      throw new TypeError('fetch failed');
+    });
+    try {
+      // What was found before is still there, to be offered and to be chosen.
+      const res = await look();
+      expect(res.statusCode).toBe(200);
+      expect(res.json().suggestions.length).toBeGreaterThan(0);
+      expect(lookup()).toEqual(before);
+      // With nothing to fall back on, whoever pressed the button is told.
+      db.prepare("DELETE FROM cover_lookups WHERE book_id = 'lantern-a'").run();
+      expect((await look()).statusCode).toBe(502);
+      expect(lookup()).toBeUndefined();
+    } finally {
+      network.mockImplementation(fakeNetwork);
+    }
+  });
+
   it('asks nobody at all when an admin chose no sources', async () => {
     await as('astra', '/api/settings', 'PUT', { coverSources: [] });
     const before = asked.length;

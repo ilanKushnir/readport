@@ -39,6 +39,7 @@ function report(ebookHash: string, audioHash = 'a-1'): ScanReport {
     ],
     unsupported: [],
     errors: [],
+    unread: [],
   } as unknown as ScanReport;
 }
 
@@ -67,7 +68,22 @@ const alignmentCount = () =>
   (db.prepare('SELECT COUNT(*) AS c FROM alignments').get() as { c: number }).c;
 
 describe('a book whose bytes changed', () => {
-  it('loses its pairing and its alignment', () => {
+  it('keeps its pairing until it is read again, when what it holds is known', () => {
+    // A retagged audiobook or a cover embedded by Calibre is new bytes and the
+    // same book: jobs/handlers.ts settles it by the new fingerprint.
+    const { ebookId } = seedPairedAndAligned();
+    db.prepare("UPDATE books SET text_fingerprint = 'fp', scanned_at = 'then' WHERE id = ?").run(
+      ebookId,
+    );
+    const out = applyScan(db, report('e-2'));
+    expect(alignmentCount()).toBe(1);
+    expect(out.needsIndex.map((n) => n.bookId)).toContain(ebookId);
+    expect(db.prepare('SELECT scanned_at FROM books WHERE id = ?').get(ebookId)).toEqual({
+      scanned_at: null,
+    });
+  });
+
+  it('loses its pairing and its alignment when it has no fingerprint to compare', () => {
     seedPairedAndAligned();
     expect(pairCount()).toBe(1);
     applyScan(db, report('e-2')); // the EPUB was replaced
@@ -100,14 +116,14 @@ describe('a book that has not changed', () => {
   it('keeps it when the library merely goes missing', () => {
     // A NAS that fails to mount must not cost hours of computed timings.
     seedPairedAndAligned();
-    applyScan(db, { ebooks: [], audiobooks: [], unsupported: [], errors: [] });
+    applyScan(db, { ebooks: [], audiobooks: [], unsupported: [], errors: [], unread: [] });
     expect(pairCount()).toBe(1);
     expect(alignmentCount()).toBe(1);
   });
 
   it('still has it when the file comes back', () => {
     seedPairedAndAligned();
-    applyScan(db, { ebooks: [], audiobooks: [], unsupported: [], errors: [] });
+    applyScan(db, { ebooks: [], audiobooks: [], unsupported: [], errors: [], unread: [] });
     applyScan(db, report('e-1'));
     expect(pairCount()).toBe(1);
   });

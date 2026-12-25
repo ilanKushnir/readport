@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import {
   type AppContext,
   activeDerivedDir,
@@ -11,13 +12,20 @@ import {
 import { nowIso } from '../db/index.js';
 import { stableId } from '../util/ids.js';
 import { realResolveWithin } from '../util/paths.js';
-import { applyScan, scanRoots } from '../scanner/scan.js';
+import {
+  applyScan,
+  AUDIO_EXTS,
+  AUDIO_NAMING_REV,
+  discardPairing,
+  EBOOK_TEXT_REV,
+  FACETS_REV,
+  scanRoots,
+} from '../scanner/scan.js';
 import { extractEpub, loadManifest, loadSentences, loadSentencesText } from '../epub/extract.js';
 import { extractCover, probeAudio } from '../audio/probe.js';
 import { normaliseLanguage } from '@readport/shared';
 import { facetsForBook, writeFacets } from '../library/facets.js';
 import { formatBytes } from '../util/format.js';
-import { AUDIO_EXTS, AUDIO_NAMING_REV, EBOOK_TEXT_REV, FACETS_REV } from '../scanner/scan.js';
 import { CANDIDATE_THRESHOLD, scorePair } from '../pairing/score.js';
 import {
   dropPartialAlignment,
@@ -213,11 +221,9 @@ export async function runModelDownload(
   } catch {
     have = 0;
   }
-  const controller = new AbortController();
   const res = await fetch(spec.url, {
     headers: have > 0 ? { range: `bytes=${have}-` } : {},
     redirect: 'follow',
-    signal: controller.signal,
   });
   if (res.status === 416) {
     have = 0; // server refused the range: start over
@@ -228,26 +234,21 @@ export async function runModelDownload(
   const resumed = res.status === 206;
   if (!resumed) have = 0;
   const total = (resumed ? have : 0) + Number(res.headers.get('content-length') ?? spec.sizeBytes);
-  const out = fs.createWriteStream(part, { flags: resumed ? 'a' : 'w' });
   let received = have;
   let lastReport = 0;
   const fmt = formatBytes;
-  try {
-    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
-      if (guard.isLost()) {
-        controller.abort();
-        throw new LeaseLostError(job.id);
-      }
-      if (!out.write(chunk)) await new Promise<void>((r) => out.once('drain', () => r()));
+  // Throwing in here stops the transfer, and a disk that will not take any
+  // more fails the job: written by hand, that error had nobody listening for
+  // it and took the whole server down.
+  const watched = async function* (body: AsyncIterable<Uint8Array>) {
+    for await (const chunk of body) {
+      if (guard.isLost()) throw new LeaseLostError(job.id);
       received += chunk.byteLength;
       const now = Date.now();
       if (now - lastReport > 2000) {
         lastReport = now;
         // Removing the model from the UI deletes the .part file: stop streaming.
-        if (!fs.existsSync(part)) {
-          controller.abort();
-          throw new Error('Download cancelled (model removed)');
-        }
+        if (!fs.existsSync(part)) throw new Error('Download cancelled (model removed)');
         jobProgress(
           db,
           job.id,
@@ -256,10 +257,14 @@ export async function runModelDownload(
           `${spec.label}: ${fmt(received)} of ${fmt(total)}`,
         );
       }
+      yield chunk;
     }
-  } finally {
-    await new Promise<void>((r) => out.end(() => r()));
-  }
+  };
+  await pipeline(
+    res.body as unknown as AsyncIterable<Uint8Array>,
+    watched,
+    fs.createWriteStream(part, { flags: resumed ? 'a' : 'w' }),
+  );
   const size = fs.statSync(part).size;
   if (size < spec.sizeBytes * 0.9) {
     throw new Error(
@@ -319,6 +324,10 @@ export async function runScan(ctx: AppContext, job: JobRow, guard: LeaseGuard): 
   const report = await scanRoots(roots.ebookDirs, roots.audiobookDirs);
   guard.assertHeld();
   const result = applyScan(db, report);
+  if (result.kept > 0)
+    ctx.log.warn(
+      `${result.kept} book(s) are in a folder that is empty or could not be read; left as they were`,
+    );
   const covered = giveFolderCovers(ctx);
   if (covered > 0) ctx.log.info(`Found folder covers for ${covered} ebook(s)`);
   jobProgress(
@@ -460,6 +469,20 @@ function getBook(ctx: AppContext, bookId: string): Record<string, unknown> {
     Record<string, unknown> | undefined;
   if (!row) throw new Error(`Book not found: ${bookId}`);
   return row;
+}
+
+/**
+ * The scanner saw new bytes (it clears `scanned_at` for them): if what they
+ * hold is new as well, whatever was paired with the old content goes. The
+ * same bytes read differently by a newer build are left alone.
+ */
+function discardIfContentChanged(
+  db: AppContext['db'],
+  book: Record<string, unknown>,
+  before: unknown,
+  after: string,
+): void {
+  if (book.scanned_at === null && before && before !== after) discardPairing(db, String(book.id));
 }
 
 /**
@@ -695,6 +718,7 @@ export async function runIndexEbook(
       // an answer that then outranks the file's tag (so often a tool's
       // default) and yields only to a curator's override.
       const detected = detectLanguageFromWindows(proseWindows(newDir));
+      discardIfContentChanged(db, book, book.text_fingerprint, textFp);
       db.prepare(
         `UPDATE books SET title = ?, author = ?, language_metadata = ?, language_detected = ?,
            series = ?, series_idx = ?,
@@ -924,6 +948,11 @@ export async function runIndexAudio(
       tagged,
     );
     const meta = JSON.parse(String(book.meta_json ?? '{}')) as Record<string, unknown>;
+    // Timings are milliseconds on a line made by laying these files end to
+    // end, so it is the sequence of lengths that has to be unchanged for an
+    // alignment to still be true of this audiobook.
+    const timelineFp = timelineFingerprint(trackDurationsMs);
+    discardIfContentChanged(db, book, book.audio_timeline_fingerprint, timelineFp);
     db.prepare(
       `UPDATE books SET title = ?, author = ?, series = ?, series_idx = ?,
          language_metadata = COALESCE(?, language_metadata), duration_ms = ?, cover_path = ?,
@@ -940,10 +969,7 @@ export async function runIndexAudio(
       absoluteMs,
       coverPath,
       nowIso(),
-      // Timings are milliseconds on a line made by laying these files end to
-      // end, so it is the sequence of lengths that has to be unchanged for a
-      // saved alignment to still be true of this audiobook.
-      timelineFingerprint(trackDurationsMs),
+      timelineFp,
       JSON.stringify({ ...meta, namingRev: AUDIO_NAMING_REV }),
       bookId,
     );
@@ -1007,18 +1033,6 @@ export async function runPairScan(ctx: AppContext, job: JobRow, guard: LeaseGuar
         )`,
   ).run();
 
-  // Books already linked (or already dismissed) are settled. A settled ebook
-  // or audiobook is nobody else's best match, so it takes its side out of the
-  // competition below entirely.
-  const settledEbooks = new Set<string>();
-  const settledAudios = new Set<string>();
-  for (const row of db
-    .prepare("SELECT ebook_id, audio_id FROM pairs WHERE status IN ('auto','confirmed')")
-    .all() as { ebook_id: string; audio_id: string }[]) {
-    settledEbooks.add(String(row.ebook_id));
-    settledAudios.add(String(row.audio_id));
-  }
-
   /** Every pair worth considering, before they are made to compete. */
   const scored: {
     e: Record<string, unknown>;
@@ -1027,34 +1041,47 @@ export async function runPairScan(ctx: AppContext, job: JobRow, guard: LeaseGuar
     evidence: ReturnType<typeof scorePair>['evidence'];
   }[] = [];
 
+  const sideOf = (b: Record<string, unknown>) => ({
+    title: String(b.title),
+    author: (b.author as string) ?? null,
+    language: (b.language as string) ?? null,
+    series: (b.series as string) ?? null,
+    identifiers: JSON.parse(String(b.identifiers_json ?? '{}')),
+  });
+  const audioSides = audios.map((a) => ({
+    a,
+    side: { ...sideOf(a), durationMs: (a.duration_ms as number) ?? null },
+  }));
+  const partnersOf = db.prepare('SELECT audio_id FROM pairs WHERE ebook_id = ?');
   for (const e of ebooks) {
+    // Hundreds of books against hundreds is seconds of comparing: the server
+    // answers its readers, and its health check, between one and the next.
+    await new Promise((r) => setImmediate(r));
+    guard.assertHeld();
     const meta = JSON.parse(String(e.meta_json ?? '{}'));
-    for (const a of audios) {
-      const existing = db
-        .prepare('SELECT id, status FROM pairs WHERE ebook_id = ? AND audio_id = ?')
-        .get(String(e.id), String(a.id)) as { id: string; status: string } | undefined;
-      if (existing) continue; // decisions (incl. rejections) are durable
-      const { score, evidence } = scorePair({
-        ebook: {
-          title: String(e.title),
-          author: (e.author as string) ?? null,
-          language: (e.language as string) ?? null,
-          series: (e.series as string) ?? null,
-          identifiers: JSON.parse(String(e.identifiers_json ?? '{}')),
-          totalChars: meta.totalChars ?? null,
-        },
-        audio: {
-          title: String(a.title),
-          author: (a.author as string) ?? null,
-          language: (a.language as string) ?? null,
-          series: (a.series as string) ?? null,
-          identifiers: JSON.parse(String(a.identifiers_json ?? '{}')),
-          durationMs: (a.duration_ms as number) ?? null,
-        },
-      });
+    const ebookSide = { ...sideOf(e), totalChars: meta.totalChars ?? null };
+    const decided = new Set(
+      (partnersOf.all(String(e.id)) as { audio_id: string }[]).map((r) => r.audio_id),
+    );
+    for (const { a, side } of audioSides) {
+      if (decided.has(String(a.id))) continue; // decisions (incl. rejections) are durable
+      const { score, evidence } = scorePair({ ebook: ebookSide, audio: side });
       if (score < CANDIDATE_THRESHOLD) continue;
       scored.push({ e, a, score, evidence });
     }
+  }
+
+  // Books already linked (or already dismissed) are settled. A settled ebook
+  // or audiobook is nobody else's best match, so it takes its side out of the
+  // competition below entirely. Read now, with somebody's choice made while
+  // the comparing went on.
+  const settledEbooks = new Set<string>();
+  const settledAudios = new Set<string>();
+  for (const row of db
+    .prepare("SELECT ebook_id, audio_id FROM pairs WHERE status IN ('auto','confirmed')")
+    .all() as { ebook_id: string; audio_id: string }[]) {
+    settledEbooks.add(String(row.ebook_id));
+    settledAudios.add(String(row.audio_id));
   }
 
   /**
@@ -1093,11 +1120,13 @@ export async function runPairScan(ctx: AppContext, job: JobRow, guard: LeaseGuar
     if (autoEligible) {
       evidence.notes.push('Strong metadata match - waiting to be checked against the narration.');
     }
-    db.prepare(
-      `INSERT INTO pairs (id, ebook_id, audio_id, status, score, evidence_json, created_at)
-       VALUES (?, ?, ?, 'candidate', ?, ?, ?)`,
-    ).run(pairId, eId, aId, score, JSON.stringify(evidence), nowIso());
-    if (autoEligible && settings.autoAlign) toAlign.push(pairId);
+    const added = db
+      .prepare(
+        `INSERT INTO pairs (id, ebook_id, audio_id, status, score, evidence_json, created_at)
+         VALUES (?, ?, ?, 'candidate', ?, ?, ?) ON CONFLICT DO NOTHING`,
+      )
+      .run(pairId, eId, aId, score, JSON.stringify(evidence), nowIso());
+    if (added.changes && autoEligible && settings.autoAlign) toAlign.push(pairId);
   }
 
   // Before anything is computed: an alignment that already exists on disk for

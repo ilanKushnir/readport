@@ -216,11 +216,17 @@ describe('lanes', () => {
       (db.prepare('SELECT state FROM jobs WHERE id = ?').get(first.id) as { state: string }).state,
     ).toBe('failed');
 
-    // Shutdown hands a running job back to the queue without a failure mark.
+    // Shutdown hands a running job back to the queue as if it had not begun: a
+    // book that takes a night to align survives any number of restarts.
     expect(requeueJob(db, heavy.id, heavy.lease_token)).toBe(true);
     expect(requeueJob(db, heavy.id, 'not-the-lease')).toBe(false);
     const again = claim(db, { lane: 'heavy' })!;
     expect(again.id).toBe(heavy.id);
-    expect(again.attempts).toBe(2);
+    expect(again.attempts).toBe(1);
+
+    // Asked for again by hand, a job that used up its attempts has them all back.
+    db.prepare("UPDATE jobs SET state = 'failed', attempts = 3 WHERE id = ?").run(again.id);
+    expect(retryJob(db, again.id)).toBe(true);
+    expect(claim(db, { lane: 'heavy' })).toMatchObject({ id: again.id, attempts: 1 });
   });
 });

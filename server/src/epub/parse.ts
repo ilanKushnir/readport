@@ -2,7 +2,9 @@ import { XMLParser } from 'fast-xml-parser';
 import fs from 'node:fs';
 import path from 'node:path/posix';
 import { normaliseLanguage } from '@readport/shared';
-import { EPUB_ZIP_LIMITS, type ZipDirIndex } from './zip.js';
+import { yearFrom } from '../util/text.js';
+import { decodeText } from './decode.js';
+import { type ZipDirIndex } from './zip.js';
 
 /**
  * EPUB container parsing: OCF zip -> OPF package -> spine, manifest,
@@ -81,30 +83,6 @@ export function makeZipDirStore(index: ZipDirIndex): EpubStore {
   };
 }
 
-/** In-memory EpubStore (tests and small synthetic inputs). */
-export function makeMemoryStore(files: Map<string, Uint8Array>): EpubStore {
-  const norm = new Map<string, Uint8Array>();
-  for (const [name, data] of files) {
-    const n = path.normalize(name);
-    if (n.startsWith('..') || path.isAbsolute(n)) continue;
-    if (!norm.has(n)) norm.set(n, data);
-  }
-  return {
-    has: (name) => norm.has(name),
-    size: (name) => norm.get(name)?.byteLength ?? null,
-    read: (name, maxBytes) => {
-      const data = norm.get(name);
-      if (!data) return null;
-      if (data.byteLength > maxBytes) {
-        throw new Error(`EPUB entry ${name} exceeds ${maxBytes} bytes`);
-      }
-      return Buffer.from(data);
-    },
-    filePath: () => null,
-    names: () => norm.keys(),
-  };
-}
-
 export interface ParsedEpub {
   meta: EpubMeta;
   spine: SpineItem[];
@@ -120,6 +98,10 @@ const xml = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   removeNSPrefix: true,
+  // Text stays text: an ISBN keeps its leading zero, and a book called 007 its name.
+  parseTagValue: false,
+  // Numeric entities too: a title may say Don&#8217;t.
+  htmlEntities: true,
   isArray: (name) =>
     ['item', 'itemref', 'reference', 'navPoint', 'identifier', 'creator', 'meta', 'title'].includes(
       name,
@@ -147,20 +129,10 @@ function calibreRating(content: unknown): number | null {
   return Math.round((n / 2) * 2) / 2;
 }
 
-/** A four-digit year out of a `dc:date`, which may be a full ISO timestamp. */
-function yearFrom(value: string): number | null {
-  const m = /(\d{4})/.exec(value.trim());
-  if (!m) return null;
-  const year = Number(m[1]);
-  // Nothing in a library is from the year 800 or from 2400; a number that far
-  // out is an identifier that happened to have four digits.
-  return year >= 1000 && year <= new Date().getFullYear() + 2 ? year : null;
-}
-
-/** Compressed archive size cap (streaming extraction enforces the rest). */
-export const MAX_EPUB_BYTES = EPUB_ZIP_LIMITS.maxCompressedBytes;
 /** Metadata documents (container/OPF/nav/NCX) may not exceed this. */
 export const MAX_METADATA_BYTES = 10 * 1024 * 1024;
+/** How much markup one contents entry may be made of. */
+const MAX_TOC_TITLE = 4096;
 /** Spine length cap: more chapters than this is not a book we index. */
 export const MAX_SPINE_ITEMS = 1500;
 
@@ -176,7 +148,7 @@ function readMetadata(files: EpubStore, name: string): Buffer | null {
 export function parseEpub(files: EpubStore): ParsedEpub {
   const containerRaw = readMetadata(files, 'META-INF/container.xml');
   if (!containerRaw) throw new Error('Not an EPUB: missing META-INF/container.xml');
-  const container = xml.parse(containerRaw.toString('utf8'));
+  const container = xml.parse(decodeText(containerRaw));
   const rootfile = container?.container?.rootfiles?.rootfile;
   const opfPath: string | undefined = Array.isArray(rootfile)
     ? rootfile[0]?.['@_full-path']
@@ -185,7 +157,7 @@ export function parseEpub(files: EpubStore): ParsedEpub {
   const opfRaw = readMetadata(files, path.normalize(opfPath));
   if (!opfRaw) throw new Error(`EPUB missing OPF at ${opfPath}`);
   const opfDir = path.dirname(path.normalize(opfPath));
-  const opf = xml.parse(opfRaw.toString('utf8'));
+  const opf = xml.parse(decodeText(opfRaw));
   const pkg = opf?.package;
   if (!pkg) throw new Error('Invalid OPF: no <package>');
 
@@ -253,7 +225,7 @@ export function parseEpub(files: EpubStore): ParsedEpub {
     const href = item?.['@_href'];
     if (!id || !href) continue;
     manifest.set(id, {
-      href: path.normalize(decodeURIComponent(href)),
+      href: path.normalize(unescapePath(href)),
       mediaType: item?.['@_media-type'] ?? '',
       properties: item?.['@_properties'] ?? '',
     });
@@ -314,29 +286,42 @@ function parseNavToc(
   const navPath = opfRelative(opfDir, navHref);
   const raw = readMetadata(files, navPath);
   if (!raw) return null;
-  // A navigation document is small; cap it so the tolerant regex pass below
-  // cannot be driven into quadratic backtracking by a crafted file.
-  const html = raw.subarray(0, 1024 * 1024).toString('utf8');
+  // A navigation document is small. The cap is one bound on a crafted file;
+  // the other is that every pattern below reads the text once: a tag is matched
+  // up to its end first, and its href looked for inside it after.
+  const html = decodeText(raw).slice(0, 1024 * 1024);
   // The nav doc is XHTML; extract the toc <nav> block and its anchors with
   // list depth. A tolerant regex pass is sufficient and avoids executing or
   // fully interpreting book HTML here (sanitization happens elsewhere).
-  const navMatch = html.match(/<nav[^>]*epub:type="toc"[\s\S]*?<\/nav>/i) ?? [html];
-  const block = navMatch[0]!;
+  const start = html.search(/<nav[^<>]*epub:type="toc"/i);
+  const nav = html.slice(Math.max(start, 0));
+  const end = start < 0 ? -1 : nav.search(/<\/nav>/i);
+  const block = end < 0 ? html : nav.slice(0, end);
   const entries: TocEntry[] = [];
-  const re = /<(ol|\/ol|a\s[^>]*href="([^"]+)"[^>]*)>([\s\S]*?)(?=<)/gi;
+  const re = /<(ol|\/ol|a)(?=[\s>])([^<>]*)>/gi;
   let depth = -1;
   let m: RegExpExecArray | null;
   while ((m = re.exec(block))) {
     const tag = m[1]!.toLowerCase();
+    const href = tag === 'a' ? /\shref=(?:"([^"]+)"|'([^']+)')/i.exec(m[2]!) : null;
+    const target = href?.[1] ?? href?.[2];
     if (tag === 'ol') depth += 1;
     else if (tag === '/ol') depth -= 1;
-    else if (m[2]) {
-      const title = decodeEntities(m[3]!.replace(/<[^>]+>/g, '').trim());
+    else if (target) {
+      // The whole link is the title, whatever spans and italics it is made of.
+      const from = re.lastIndex;
+      const rest = block.slice(from, from + MAX_TOC_TITLE);
+      const close = rest.search(/<\/a\s*>/i);
+      const title = decodeEntities(
+        (close < 0 ? rest.replace(/<[\s\S]*/, '') : rest.slice(0, close))
+          .replace(/<[^<>]*>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      );
       if (title) {
         const navDir = path.dirname(navPath);
-        const target = m[2]!;
         const [file, frag] = target.split('#');
-        const abs = path.normalize(path.join(navDir, decodeURIComponent(file!)));
+        const abs = path.normalize(path.join(navDir, unescapePath(file!)));
         entries.push({ title, href: frag ? `${abs}#${frag}` : abs, depth: Math.max(depth, 0) });
       }
     }
@@ -364,7 +349,7 @@ function parseNcxToc(
   const ncxPath = opfRelative(opfDir, ncxHref);
   const raw = readMetadata(files, ncxPath);
   if (!raw) return null;
-  const ncx = xml.parse(raw.toString('utf8'));
+  const ncx = xml.parse(decodeText(raw));
   const entries: TocEntry[] = [];
   const ncxDir = path.dirname(ncxPath);
   type NavPoint = {
@@ -378,7 +363,7 @@ function parseNcxToc(
       const src = p?.content?.['@_src'];
       if (title && src) {
         const [file, frag] = String(src).split('#');
-        const abs = path.normalize(path.join(ncxDir, decodeURIComponent(file!)));
+        const abs = path.normalize(path.join(ncxDir, unescapePath(file!)));
         entries.push({ title, href: frag ? `${abs}#${frag}` : abs, depth });
       }
       if (p?.navPoint) walk(p.navPoint, depth + 1);
@@ -388,17 +373,26 @@ function parseNcxToc(
   return entries.length ? entries : null;
 }
 
+/** An href as the path it names; one with a stray % in it is the path as written. */
+function unescapePath(href: string): string {
+  try {
+    return decodeURIComponent(href);
+  } catch {
+    return href;
+  }
+}
+
 function codePoint(n: number): string {
   return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : '\ufffd';
 }
 
 function decodeEntities(s: string): string {
   return s
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#(\d+);/g, (_, d) => codePoint(Number(d)))
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => codePoint(parseInt(h, 16)))
-    .replace(/&nbsp;/g, ' ');
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&'); // last, so that &amp;lt; is the text &lt;
 }

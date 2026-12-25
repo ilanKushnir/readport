@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { strToU8, zipSync } from 'fflate';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../config.js';
 import { openMemoryDatabase, nowIso } from '../db/index.js';
 import { type AppContext, activeDerivedDir, derivedRoot, derivedVersionDir } from '../context.js';
 import { extractEpub, loadManifest } from '../epub/extract.js';
-import { ModelMissingError } from '../alignment/model.js';
+import { MODELS, ModelMissingError, modelPath } from '../alignment/model.js';
 import { claimNextJob, enqueueJob, LeaseLostError, makeLeaseGuard, type JobRow } from './queue.js';
 import {
   copyFallbackCover,
@@ -15,6 +15,8 @@ import {
   extractCoverAtomic,
   runAlign,
   runIndexEbook,
+  runModelDownload,
+  runPairScan,
   sweepDerivedVersions,
 } from './handlers.js';
 
@@ -638,5 +640,90 @@ describe('lease ownership gates handler side effects', () => {
       .prepare('SELECT detected_language FROM pairs WHERE id = ?')
       .get('pair_al') as { detected_language: string | null };
     expect(written.detected_language).toBe('en');
+  });
+});
+
+/* ------------------------------------------- new bytes, and new content */
+
+describe('a paired ebook whose file changed', () => {
+  /** Indexed, paired, and then found by the scanner with other bytes in it. */
+  async function reindexedWith(id: string, chapters: string[], title = 'Book'): Promise<number> {
+    const root = path.join(tmp, `lib-${id}`);
+    fs.mkdirSync(root, { recursive: true });
+    const file = path.join(root, 'book.epub');
+    fs.writeFileSync(file, makeEpub('Book', ['It was dusk.', 'It was dawn.']));
+    insertEbook(id, root, 'book.epub');
+    insertEbook(`${id}-audio`, root, 'book.mp3');
+    enqueueJob(ctx.db, 'index-ebook', { bookId: id });
+    let { job, guard } = claimWithGuard();
+    await runIndexEbook(ctx, job, guard);
+    ctx.db.prepare("UPDATE jobs SET state = 'done'").run();
+    ctx.db
+      .prepare(
+        `INSERT INTO pairs (id, ebook_id, audio_id, status, score, created_at)
+         VALUES (?, ?, ?, 'confirmed', 1, ?)`,
+      )
+      .run(`pair-${id}`, id, `${id}-audio`, nowIso());
+    fs.writeFileSync(file, makeEpub(title, chapters));
+    ctx.db.prepare('UPDATE books SET scanned_at = NULL WHERE id = ?').run(id);
+    enqueueJob(ctx.db, 'index-ebook', { bookId: id });
+    ({ job, guard } = claimWithGuard());
+    await runIndexEbook(ctx, job, guard);
+    ctx.db.prepare("UPDATE jobs SET state = 'done'").run();
+    return (
+      ctx.db.prepare('SELECT COUNT(*) AS n FROM pairs WHERE ebook_id = ?').get(id) as { n: number }
+    ).n;
+  }
+
+  it('stays paired when only what surrounds its text is new', async () => {
+    expect(await reindexedWith('bk_retitled', ['It was dusk.', 'It was dawn.'], 'Renamed')).toBe(1);
+  });
+
+  it('is unpaired when the text itself is', async () => {
+    expect(await reindexedWith('bk_rewritten', ['It was noon.', 'Nobody came.'])).toBe(0);
+  });
+});
+
+describe('model download', () => {
+  it('fails as a job, and not as the whole server, when the disk refuses the file', async () => {
+    const spec = MODELS[0]!;
+    const part = `${modelPath(ctx.config.modelsDir, spec)}.part`;
+    fs.mkdirSync(part, { recursive: true }); // where the file should go, a folder is
+    const fetched = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(new Uint8Array(64)));
+    try {
+      enqueueJob(ctx.db, 'model-download', { modelId: spec.id });
+      const { job, guard } = claimWithGuard();
+      await expect(runModelDownload(ctx, job, guard)).rejects.toThrow(/EISDIR/);
+    } finally {
+      fetched.mockRestore();
+      ctx.db.prepare("UPDATE jobs SET state = 'done'").run();
+      fs.rmSync(ctx.config.modelsDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('pair scan', () => {
+  it('lets the server answer between one book and the next', async () => {
+    ctx.db.prepare("UPDATE books SET scan_state = 'missing'").run();
+    for (let i = 0; i < 20; i++) {
+      insertEbook(`ps-e${i}`, tmp, `ps-${i}.epub`);
+      insertEbook(`ps-a${i}`, tmp, `ps-${i}.mp3`);
+      ctx.db.prepare("UPDATE books SET kind = 'audio' WHERE id = ?").run(`ps-a${i}`);
+    }
+    ctx.db.prepare("UPDATE books SET scan_state = 'ready' WHERE id LIKE 'ps-%'").run();
+    enqueueJob(ctx.db, 'pair-scan', {});
+    const { job, guard } = claimWithGuard();
+    let turns = 0;
+    let scanning = true;
+    const count = () => {
+      turns += 1;
+      if (scanning) setImmediate(count);
+    };
+    setImmediate(count);
+    await runPairScan(ctx, job, guard);
+    scanning = false;
+    expect(turns).toBeGreaterThanOrEqual(20);
   });
 });

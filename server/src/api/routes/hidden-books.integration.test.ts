@@ -7,6 +7,7 @@ import { loadConfig } from '../../config.js';
 import { openMemoryDatabase } from '../../db/index.js';
 import { writeFacets } from '../../library/facets.js';
 import { createApiKey } from '../../auth/apikeys.js';
+import { png } from '../../covers/test-images.js';
 
 /**
  * Hidden books: on no list, in no count and behind no link for anybody but
@@ -283,5 +284,19 @@ describe('showing it again', () => {
     expect((await as('astra', '/api/books/secret-ebook')).json().book.pair?.pairId).toBe(
       'secret-pair',
     );
+  });
+
+  it('does not offer a curator the hidden edition’s cover, nor give it theirs', async () => {
+    // As the test above left it: the ebook shown, its audiobook hidden.
+    const cover = path.join(tmp, 'secret.png');
+    fs.writeFileSync(cover, png(300, 450));
+    db.prepare("UPDATE books SET cover_path = ? WHERE id = 'secret-audio'").run(cover);
+    await as('cyd', '/api/auth/me');
+    db.prepare("UPDATE users SET role = 'curator' WHERE username = 'cyd'").run();
+    const url = '/api/books/secret-ebook/cover-suggestions';
+    expect((await as('cyd', url)).json().suggestions).toEqual([]);
+    expect((await as('cyd', `${url}/0/image`)).statusCode).toBe(404);
+    expect((await as('cyd', `${url}/0/accept`, 'POST')).statusCode).toBe(404);
+    expect((await as('astra', url)).json().suggestions).toHaveLength(1);
   });
 });

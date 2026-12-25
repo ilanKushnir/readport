@@ -170,6 +170,26 @@ describe('setting a first password on a provisioned account', () => {
     expect(login.statusCode).toBe(200);
   });
 
+  it('knows the account by its username even when that is an address', async () => {
+    const mail = 'noa@example.org';
+    const headers = { 'x-authentik-username': mail, 'x-rp-csrf': '1' };
+    await app.inject({
+      method: 'POST',
+      url: '/api/auth/password',
+      remoteAddress: '192.168.1.50',
+      headers,
+      payload: { newPassword: 'a-real-password-now' },
+    });
+    const login = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      remoteAddress: '192.168.1.99',
+      headers: { 'x-rp-csrf': '1' },
+      payload: { username: mail, password: 'a-real-password-now' },
+    });
+    expect(login.json()).toMatchObject({ user: { username: mail } });
+  });
+
   it('will not skip the check a second time', async () => {
     // The account now HAS a password, so omitting the current one is refused
     // rather than treated as another first-time set.

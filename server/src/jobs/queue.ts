@@ -179,27 +179,28 @@ export function cancelJob(db: DB, id: string): boolean {
 }
 
 /**
- * Hand a running job back to the queue without burning its attempt as a
- * failure - used when the process is shutting down under a job (a container
- * restart mid-alignment is not the job's fault). Only the lease holder
- * may do this.
+ * Hand a running job back to the queue, and its attempt with it - used when
+ * the process is shutting down under a job (a container restart mid-alignment
+ * is not the job's fault). Only the lease holder may do this.
  */
 export function requeueJob(db: DB, id: string, leaseToken: string | null): boolean {
   const res = db
     .prepare(
       `UPDATE jobs SET state = 'queued', error = NULL, started_at = NULL, finished_at = NULL,
-         lease_token = NULL, lease_expires_at = NULL
-       WHERE id = ? AND state = 'running' AND lease_token IS ? AND attempts < ?`,
+         lease_token = NULL, lease_expires_at = NULL, attempts = MAX(0, attempts - 1)
+       WHERE id = ? AND state = 'running' AND lease_token IS ?`,
     )
-    .run(id, leaseToken, MAX_ATTEMPTS);
+    .run(id, leaseToken);
   return Number(res.changes) > 0;
 }
 
+/** Somebody asked for it again, so it starts over with every attempt it had. */
 export function retryJob(db: DB, id: string): boolean {
   try {
     const res = db
       .prepare(
-        `UPDATE jobs SET state = 'queued', error = NULL, finished_at = NULL, lease_token = NULL, lease_expires_at = NULL
+        `UPDATE jobs SET state = 'queued', error = NULL, finished_at = NULL, lease_token = NULL,
+           lease_expires_at = NULL, attempts = 0
          WHERE id = ? AND state IN ('failed','cancelled')`,
       )
       .run(id);

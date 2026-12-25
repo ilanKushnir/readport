@@ -68,6 +68,7 @@ export function injectOpenGraph(indexHtml: string, book: OpenGraphBook): string 
   const head = indexHtml
     .slice(0, at)
     .replace(STATIC_SOCIAL_META, '')
-    .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(book.title)} · ReadPort</title>`);
+    // A function, because a title is not a pattern: "$&" in one is just "$&".
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(book.title)} · ReadPort</title>`);
   return `${head}    ${openGraphTags(book)}\n  ${indexHtml.slice(at)}`;
 }

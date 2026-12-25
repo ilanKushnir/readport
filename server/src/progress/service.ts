@@ -8,7 +8,7 @@ import {
   type ProgressEvent,
   type ProgressState,
 } from '@readport/shared';
-import { type DB, nowIso } from '../db/index.js';
+import { type DB, nowIso, prepared } from '../db/index.js';
 import { prepareSessionFolder } from '../stats/sessions.js';
 import { preparePlacesFolder } from './places.js';
 
@@ -35,9 +35,10 @@ function readProgressRow(
   userId: string,
   bookId: string,
 ): { exists: boolean; state: ProgressState | null } {
-  const row = db
-    .prepare('SELECT * FROM progress_state WHERE user_id = ? AND book_id = ?')
-    .get(userId, bookId) as Record<string, unknown> | undefined;
+  const row = prepared(db, 'SELECT * FROM progress_state WHERE user_id = ? AND book_id = ?').get(
+    userId,
+    bookId,
+  ) as Record<string, unknown> | undefined;
   if (!row) return { exists: false, state: null };
   try {
     const parsed = progressStateSchema.safeParse({
@@ -97,9 +98,10 @@ export function isReadingNow(progress: { pct: number; finished: boolean } | null
 export function getProgressGeneration(db: DB, userId: string, bookId: string): number {
   return (
     (
-      db
-        .prepare('SELECT generation FROM progress_resets WHERE user_id = ? AND book_id = ?')
-        .get(userId, bookId) as { generation: number } | undefined
+      prepared(db, 'SELECT generation FROM progress_resets WHERE user_id = ? AND book_id = ?').get(
+        userId,
+        bookId,
+      ) as { generation: number } | undefined
     )?.generation ?? 0
   );
 }

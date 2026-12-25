@@ -24,6 +24,7 @@ import { BOOK_LANGUAGES, BULK_ADD_MAX, normaliseLanguage } from '@readport/share
 import { requireRole } from '../../auth/roles.js';
 import { libraryRoots } from '../../domain/settings.js';
 import { type AppContext } from '../../context.js';
+import { prepared } from '../../db/index.js';
 import { enqueueJob } from '../../jobs/queue.js';
 import {
   handoffStatus,
@@ -50,6 +51,17 @@ import { zipStream, type ZipEntry } from '../../util/zip.js';
 import { translationTitles } from '../../translations/editions.js';
 import { richDescription } from '../../library/rich-text.js';
 
+/** Whether a book has a cover, and which version of it to ask for. */
+export function coverOf(coverPath: unknown): Pick<BookSummary, 'hasCover' | 'coverV'> {
+  const file = coverPath ? fs.statSync(String(coverPath), { throwIfNoEntry: false }) : undefined;
+  return {
+    hasCover: Boolean(file),
+    // Changes whenever the cover file does, so a new cover is not hidden
+    // behind the old one's cached copy.
+    coverV: file ? Math.round(file.mtimeMs).toString(36) : undefined,
+  };
+}
+
 /**
  * @param sees whether the person asking may see hidden books (see
  *   library/visibility.ts). Off unless a caller says otherwise: a pair with a
@@ -65,15 +77,14 @@ export function bookRowToSummary(
 ): BookSummary {
   const { db } = ctx;
   const id = String(row.id);
-  const pairRow = db
-    .prepare(
-      `SELECT p.* FROM pairs p
-        WHERE (p.ebook_id = ? OR p.audio_id = ?) AND p.status IN ('auto','confirmed','candidate')
-          AND ${visiblePairSql(sees, 'p')}
-        ORDER BY CASE p.status WHEN 'confirmed' THEN 0 WHEN 'auto' THEN 1 ELSE 2 END, p.score DESC
-        LIMIT 1`,
-    )
-    .get(id, id) as Record<string, unknown> | undefined;
+  const pairRow = prepared(
+    db,
+    `SELECT p.* FROM pairs p
+      WHERE (p.ebook_id = ? OR p.audio_id = ?) AND p.status IN ('auto','confirmed','candidate')
+        AND ${visiblePairSql(sees, 'p')}
+      ORDER BY CASE p.status WHEN 'confirmed' THEN 0 WHEN 'auto' THEN 1 ELSE 2 END, p.score DESC
+      LIMIT 1`,
+  ).get(id, id) as Record<string, unknown> | undefined;
   let pair: BookSummary['pair'] = null;
   if (pairRow) {
     const handle = ['auto', 'confirmed'].includes(String(pairRow.status))
@@ -84,7 +95,7 @@ export function bookRowToSummary(
     // The counterpart's kind and format, so one card can name both. A pair
     // can outlive one of its books (a file goes missing before the row is
     // cleaned up), so this must tolerate finding nothing.
-    const other = db.prepare('SELECT kind, format FROM books WHERE id = ?').get(otherBookId) as
+    const other = prepared(db, 'SELECT kind, format FROM books WHERE id = ?').get(otherBookId) as
       { kind: string; format: string } | undefined;
     // And where this reader stands in it. A collapsed row speaks for both
     // editions, so it has to be able to name the one it is not showing -
@@ -129,9 +140,6 @@ export function bookRowToSummary(
           : null,
       }
     : null;
-  const cover = row.cover_path
-    ? fs.statSync(String(row.cover_path), { throwIfNoEntry: false })
-    : undefined;
   return {
     id,
     kind: String(row.kind) as BookSummary['kind'],
@@ -146,10 +154,7 @@ export function bookRowToSummary(
     scanError: (row.scan_error as string) ?? null,
     durationMs: (row.duration_ms as number) ?? null,
     sizeBytes: Number(row.size_bytes ?? 0),
-    hasCover: Boolean(cover),
-    // Changes whenever the cover file does, so a new cover is not hidden
-    // behind the old one's cached copy.
-    coverV: cover ? Math.round(cover.mtimeMs).toString(36) : undefined,
+    ...coverOf(row.cover_path),
     coverFound:
       row.found_cover_path && row.cover_path === row.found_cover_path
         ? ((row.found_cover_source as BookSummary['coverFound']) ?? 'edition')
@@ -336,8 +341,7 @@ function narrowing(
   }
   if (q.query) {
     where.push(
-      "(b.title LIKE ? COLLATE NOCASE OR COALESCE(b.author, '') LIKE ? COLLATE NOCASE" +
-        " OR COALESCE(b.series, '') LIKE ? COLLATE NOCASE)",
+      `(b.title LIKE ? ESCAPE '\\' OR b.author LIKE ? ESCAPE '\\' OR b.series LIKE ? ESCAPE '\\')`,
     );
     const like = `%${q.query.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
     args.push(like, like, like);

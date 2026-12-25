@@ -120,19 +120,23 @@ export function registerAnnotationRoutes(app: FastifyInstance, ctx: AppContext):
 
   app.patch('/api/annotations/:annId', async (req, reply) => {
     const { annId } = req.params as { annId: string };
-    const body = (req.body ?? {}) as { note?: string; color?: string };
+    const parsed = createAnnotationSchema.pick({ note: true, color: true }).safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid', detail: parsed.error.issues[0]?.message });
+    }
+    const body = parsed.data;
     const existing = db
       .prepare('SELECT * FROM annotations WHERE id = ? AND user_id = ? AND deleted_at IS NULL')
       .get(annId, req.user!.id) as Record<string, unknown> | undefined;
     if (!existing) return reply.code(404).send({ error: 'not-found' });
-    if (typeof body.note === 'string' && body.note.length <= 10000) {
+    if (body.note !== undefined) {
       db.prepare('UPDATE annotations SET note = ?, updated_at = ? WHERE id = ?').run(
         body.note,
         nowIso(),
         annId,
       );
     }
-    if (typeof body.color === 'string' && /^[a-z]{1,20}$/.test(body.color)) {
+    if (body.color !== undefined) {
       db.prepare('UPDATE annotations SET color = ?, updated_at = ? WHERE id = ?').run(
         body.color,
         nowIso(),

@@ -8,6 +8,7 @@ import {
   EBOOK_TEXT_REV,
   FACETS_REV,
   applyScan,
+  scanRoots,
   type ScanReport,
 } from './scan.js';
 
@@ -43,6 +44,7 @@ function report(contentHash: string): ScanReport {
     audiobooks: [],
     unsupported: [],
     errors: [],
+    unread: [],
   };
 }
 
@@ -73,9 +75,10 @@ describe('applyScan', () => {
       audiobooks: [],
       unsupported: [],
       errors: [],
+      unread: [],
     });
     // The file goes missing...
-    applyScan(db, { ebooks: [], audiobooks: [], unsupported: [], errors: [] });
+    applyScan(db, { ebooks: [], audiobooks: [], unsupported: [], errors: [], unread: [] });
     expect(stateOf(id)).toBe('missing');
     // ...and comes back under a new name, same bytes.
     const out = applyScan(db, {
@@ -83,6 +86,7 @@ describe('applyScan', () => {
       audiobooks: [],
       unsupported: [],
       errors: [],
+      unread: [],
     });
     const rows = db.prepare('SELECT id, rel_path FROM books').all() as {
       id: string;
@@ -146,6 +150,7 @@ describe('a folder moved between two scans', () => {
     ],
     unsupported: [],
     errors: [],
+    unread: [],
   });
 
   it('is the same book in its new place, with nothing left behind as missing', () => {
@@ -192,6 +197,7 @@ describe('an audiobook named by older rules', () => {
       ],
       unsupported: [],
       errors: [],
+      unread: [],
     };
     applyScan(db, r);
     const { id } = db.prepare('SELECT id FROM books').get() as { id: string };
@@ -235,4 +241,153 @@ describe('an ebook an older reading found no text in', () => {
     seedIndexed({ totalChars: 125_000 });
     expect(applyScan(db, report('hash-1')).needsIndex).toEqual([]);
   });
+});
+
+describe('an audiobook scanned again', () => {
+  const AUDIO = '/library/audiobooks';
+  const book = (relPath: string, files: string[], contentHash = 'a-1'): ScanReport => ({
+    ebooks: [],
+    audiobooks: [
+      {
+        rootDir: AUDIO,
+        relPath,
+        tracks: files.map((f) => ({ relPath: `${relPath}/${f}`, sizeBytes: 10, ext: '.mp3' })),
+        sizeBytes: 20,
+        contentHash,
+      },
+    ],
+    unsupported: [],
+    errors: [],
+    unread: [],
+  });
+  const tracks = () =>
+    db.prepare('SELECT rel_path, duration_ms FROM audio_tracks ORDER BY idx').all();
+  const measure = () => db.prepare('UPDATE audio_tracks SET duration_ms = 60000').run();
+
+  it('keeps the lengths measured from its files, which a player is reading', () => {
+    applyScan(db, book('Dune', ['1.mp3', '2.mp3']));
+    measure();
+    applyScan(db, book('Dune', ['1.mp3', '2.mp3']));
+    expect(tracks()).toEqual([
+      { rel_path: 'Dune/1.mp3', duration_ms: 60000 },
+      { rel_path: 'Dune/2.mp3', duration_ms: 60000 },
+    ]);
+  });
+
+  it('follows files that were renamed, and a folder that was moved', () => {
+    applyScan(db, book('Dune', ['1.mp3', '2.mp3']));
+    measure();
+    applyScan(db, book('Dune', ['01.mp3', '02.mp3']));
+    applyScan(db, book('Herbert/Dune', ['01.mp3', '02.mp3']));
+    expect(tracks()).toEqual([
+      { rel_path: 'Herbert/Dune/01.mp3', duration_ms: 60000 },
+      { rel_path: 'Herbert/Dune/02.mp3', duration_ms: 60000 },
+    ]);
+  });
+
+  it('is measured afresh when its files changed', () => {
+    applyScan(db, book('Dune', ['1.mp3']));
+    measure();
+    applyScan(db, book('Dune', ['1.mp3'], 'a-2'));
+    expect(tracks()).toEqual([{ rel_path: 'Dune/1.mp3', duration_ms: 0 }]);
+  });
+});
+
+describe('a book that moved', () => {
+  const at = (...books: [string, string][]): ScanReport => ({
+    ...report(''),
+    ebooks: books.map(([relPath, contentHash]) => ({
+      rootDir: ROOT,
+      relPath,
+      sizeBytes: 1000,
+      contentHash,
+    })),
+  });
+
+  it('is still there on the scans that follow', () => {
+    const id = seedReadyBook(FACETS_REV);
+    applyScan(db, at(['new/place.epub', 'hash-1']));
+    const again = applyScan(db, at(['new/place.epub', 'hash-1']));
+    expect(again.missing).toBe(0);
+    expect(stateOf(id)).not.toBe('missing');
+  });
+
+  it('does not stand in the way of another book put where it was', () => {
+    const id = seedReadyBook(FACETS_REV);
+    applyScan(db, at(['new/place.epub', 'hash-1']));
+    applyScan(db, at(['new/place.epub', 'hash-1'], [REL, 'hash-9']));
+    const rows = db.prepare('SELECT id, rel_path FROM books ORDER BY rel_path').all();
+    expect(rows).toHaveLength(2);
+    expect(rows).toContainEqual({ id, rel_path: 'new/place.epub' });
+  });
+});
+
+describe('a library that could not be read', () => {
+  const nothing = (): ScanReport => ({ ...report(''), ebooks: [] });
+
+  it('leaves its books as they were', () => {
+    const id = seedReadyBook(FACETS_REV);
+    const out = applyScan(db, { ...nothing(), unread: [{ rootDir: ROOT, relPath: '' }] });
+    expect(out).toMatchObject({ missing: 0, kept: 1 });
+    expect(stateOf(id)).toBe('ready');
+  });
+
+  it('vouches only for the folder it could not open', () => {
+    const id = seedReadyBook(FACETS_REV);
+    applyScan(db, { ...nothing(), unread: [{ rootDir: ROOT, relPath: 'elsewhere' }] });
+    expect(stateOf(id)).toBe('missing');
+  });
+
+  it('does not take a file it could not read for a changed one', () => {
+    const id = seedReadyBook(FACETS_REV);
+    applyScan(db, { ...report('guess'), unread: [{ rootDir: ROOT, relPath: REL }] });
+    expect(stateOf(id)).toBe('ready');
+  });
+
+  it('puts a missing book straight back in service when it returns unchanged', () => {
+    const id = seedReadyBook(FACETS_REV);
+    db.prepare("UPDATE books SET scanned_at = 'then' WHERE id = ?").run(id);
+    applyScan(db, nothing());
+    expect(stateOf(id)).toBe('missing');
+    expect(applyScan(db, report('hash-1')).needsIndex).toEqual([]);
+    expect(stateOf(id)).toBe('ready');
+  });
+
+  it('is what an absent or empty library folder is taken for', async () => {
+    const empty = path.join(dir, 'empty');
+    fs.mkdirSync(empty);
+    const absent = path.join(dir, 'absent');
+    const out = await scanRoots([empty, absent], []);
+    expect(out.unread).toEqual([
+      { rootDir: empty, relPath: '', empty: true },
+      { rootDir: absent, relPath: '', empty: true },
+    ]);
+  });
+
+  it('is not what a folder is taken for that holds only the other kind of book', async () => {
+    fs.writeFileSync(path.join(dir, 'talk.mp3'), 'x');
+    expect((await scanRoots([dir], [dir])).unread).toEqual([]);
+  });
+
+  it('does not keep a book from being followed out of a folder it left empty', () => {
+    const id = seedReadyBook(FACETS_REV);
+    const elsewhere = { ...report('hash-1').ebooks[0]!, rootDir: '/library/other' };
+    applyScan(db, {
+      ...nothing(),
+      ebooks: [elsewhere],
+      unread: [{ rootDir: ROOT, relPath: '', empty: true }],
+    });
+    expect(db.prepare('SELECT id, root_dir FROM books').all()).toEqual([
+      { id, root_dir: '/library/other' },
+    ]);
+  });
+});
+
+it('changes nothing when a scan cannot be recorded whole', () => {
+  const id = seedReadyBook(FACETS_REV);
+  const broken = { rootDir: ROOT, relPath: 'b.epub', sizeBytes: 1, contentHash: undefined };
+  expect(() =>
+    applyScan(db, { ...report('hash-2'), ebooks: [...report('hash-2').ebooks, broken as never] }),
+  ).toThrow();
+  expect(stateOf(id)).toBe('ready');
 });

@@ -117,4 +117,13 @@ describe('XHTML written the XML way', () => {
     );
     expect(r.html).toContain('<div class="break"></div><p>After the break.</p>');
   });
+
+  it.each([
+    ['full of stray angle brackets', '<a '.repeat(60_000)],
+    ['with a tag that is one endless word', `<${'a'.repeat(180_000)}`],
+  ])('is not held up by a page %s', (_, page) => {
+    const started = performance.now();
+    expect(expandSelfClosing(page)).toBe(page);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
 });

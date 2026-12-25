@@ -766,6 +766,37 @@ describe('ReadPort API', () => {
     expect(del.statusCode).toBe(200);
   });
 
+  it('says so when an edit to a mark cannot be kept', async () => {
+    const made = await authed({
+      method: 'POST',
+      url: `/api/books/${lanternEbookId}/annotations`,
+      payload: {
+        kind: 'highlight',
+        locator: { medium: 'ebook', spineIdx: 0, charOffset: 5, pct: 0.01 },
+        color: 'leaf',
+        note: 'as it was',
+      },
+    });
+    const url = `/api/annotations/${(made.json() as { annotation: { id: string } }).annotation.id}`;
+    const edit = (payload: unknown) => authed({ method: 'PATCH', url, payload });
+    expect((await edit({ note: 'x'.repeat(10_001) })).statusCode).toBe(400);
+    expect((await edit({ color: 'url(x)' })).statusCode).toBe(400);
+    expect((await edit({ color: 'rose' })).json().annotation).toMatchObject({
+      note: 'as it was',
+      color: 'rose',
+    });
+    await authed({ method: 'DELETE', url });
+  });
+
+  it('extends a sign-in from the API only, never from a page a cache may keep', async () => {
+    const soon = new Date(Date.now() + 86_400_000).toISOString();
+    ctx.db.prepare('UPDATE sessions SET expires_at = ?').run(soon);
+    const page = await authed({ url: '/s/no-such-share' });
+    expect(page.headers['set-cookie']).toBeUndefined();
+    const call = await authed({ url: '/api/auth/me' });
+    expect(String(call.headers['set-cookie'])).toContain('rp_session=');
+  });
+
   it('marks made offline: named by the device, made once however often they arrive', async () => {
     const id = 'ann_madeOnTheTrain-01';
     const body = {

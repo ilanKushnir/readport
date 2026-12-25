@@ -96,6 +96,7 @@ const hashInvite = (token: string) =>
 export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db, config } = ctx;
   const inviteThrottle = new LoginThrottle(db, 20, 10 * 60_000);
+  const passwordThrottle = new LoginThrottle(db, 10, 5 * 60_000);
 
   const cookieOpts = () => sessionCookieOpts(config);
 
@@ -142,6 +143,10 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
         .all(nowIso()) as Record<string, unknown>[]
     ).map(inviteDto);
 
+  /** The door an admin left open closes behind them: an invitation nobody has used yet. */
+  const revokeInvitesBy = (userId: string) =>
+    db.prepare('DELETE FROM invites WHERE created_by = ? AND used_at IS NULL').run(userId);
+
   /* ------------------------------------------------------------ admin */
   app.get('/api/users', async (req, reply) => {
     if (!requireRole(req, reply, 'admin')) return reply;
@@ -154,6 +159,9 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid', detail: parsed.error.issues[0]?.message });
     }
+    // Before the checks, not between them and the row they are about: hashing
+    // takes long enough for a second click to take the same name.
+    const passwordHash = await hashPassword(parsed.data.password);
     const exists = db
       .prepare('SELECT 1 FROM users WHERE lower(username) = lower(?)')
       .get(parsed.data.username);
@@ -168,7 +176,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     ).run(
       id,
       parsed.data.username,
-      await hashPassword(parsed.data.password),
+      passwordHash,
       parsed.data.role,
       parsed.data.canExport ? 1 : 0,
       parsed.data.displayName ?? null,
@@ -192,10 +200,11 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid', detail: parsed.error.issues[0]?.message });
     }
+    const p = parsed.data;
+    const passwordHash = p.password === undefined ? null : await hashPassword(p.password);
     const target = getUser(id);
     if (!target) return reply.code(404).send({ error: 'not-found' });
     const self = target.id === req.user!.id;
-    const p = parsed.data;
     // Never lock yourself (or the whole server) out.
     const losesAdmin =
       target.role === 'admin' &&
@@ -230,9 +239,9 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
       sets.push('display_name = ?');
       args.push(p.displayName);
     }
-    if (p.password !== undefined) {
+    if (passwordHash) {
       sets.push('password_hash = ?');
-      args.push(await hashPassword(p.password));
+      args.push(passwordHash);
     }
     if (p.email !== undefined) {
       sets.push('email = ?');
@@ -241,6 +250,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (sets.length) {
       db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...args, id);
     }
+    if (losesAdmin) revokeInvitesBy(id);
     // Takes effect the next time they open the app; they can change it back.
     if (p.locale !== undefined) setAccountLocale(ctx, id, p.locale);
     // Role changes, disabling and password resets all invalidate old sessions.
@@ -281,6 +291,7 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
       for (const t of ['progress_events', 'progress_state', 'annotations', 'sessions']) {
         db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).run(id);
       }
+      revokeInvitesBy(id);
       db.prepare('DELETE FROM users WHERE id = ?').run(id);
       db.exec('COMMIT');
     } catch (err) {
@@ -581,19 +592,26 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
       // as this account, so no second factor exists to ask for.
       ctx.log.info(`${req.user!.username} set a password on a proxy-provisioned account`);
     } else {
+      // A signed-in browser left open is not a place to guess the password from.
+      const key = `pw:${req.user!.id}`;
+      if (!passwordThrottle.allow(key)) return reply.code(429).send({ error: 'rate-limited' });
       if (!(await verifyPassword(parsed.data.currentPassword ?? '', row.password_hash))) {
         return reply.code(403).send({ error: 'bad-credentials' });
       }
+      passwordThrottle.reset(key);
     }
     db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
       await hashPassword(parsed.data.newPassword),
       req.user!.id,
     );
-    // Other devices must sign in again; this one keeps its session.
+    // Other devices must sign in again; this one keeps its session, when it is
+    // here by one rather than through the sign-in proxy.
     const token = (req.cookies ?? {})[SESSION_COOKIE];
-    const revoked = token
-      ? destroyUserSessions(db, req.user!.id, { secret: config.sessionSecret, token })
-      : 0;
+    const revoked = destroyUserSessions(
+      db,
+      req.user!.id,
+      token ? { secret: config.sessionSecret, token } : undefined,
+    );
     return { ok: true, revokedOtherSessions: revoked };
   });
 

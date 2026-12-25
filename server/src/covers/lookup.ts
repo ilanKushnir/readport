@@ -7,6 +7,7 @@ import { normalizeTitle, stringSimilarity, tokenize, tokenSimilarity } from '../
 import { realResolveWithin } from '../util/paths.js';
 import { authorSimilarity, nameForms } from '../translations/suggest.js';
 import { type CoverSourceName } from '@readport/shared';
+import { visibleSql } from '../library/visibility.js';
 import { fetchAllowed, fetchJson, fetchJsonp, type FetchFn } from './fetch.js';
 import { coverWorthy, IMAGE_EXT, imageFacts, svgFacts, type ImageKind } from './image.js';
 
@@ -248,6 +249,7 @@ async function openLibrary(book: BookFacts, fetchFn: FetchFn): Promise<Found[]> 
   const res = await fetchJson<{
     docs?: { title?: string; author_name?: string[]; cover_i?: number }[];
   }>(`https://openlibrary.org/search.json?${q}`, fetchFn);
+  if (!res && out.length === 0) throw new Error('no answer');
   for (const doc of res?.docs ?? []) {
     if (!doc.cover_i || !Number.isInteger(doc.cover_i)) continue;
     const score = matches(book, doc.title ?? null, doc.author_name?.[0] ?? null);
@@ -279,8 +281,9 @@ async function apple(book: BookFacts, fetchFn: FetchFn): Promise<Found[]> {
       artworkUrl100?: string;
     }[];
   }>(`https://itunes.apple.com/search?${q}`, fetchFn);
+  if (!res) throw new Error('no answer');
   const out: Found[] = [];
-  for (const r of res?.results ?? []) {
+  for (const r of res.results ?? []) {
     const title = (book.kind === 'audio' ? r.collectionName : r.trackName) ?? null;
     const art = r.artworkUrl100;
     if (!art || !/\/\d+x\d+bb\.(jpg|png)$/.test(art)) continue;
@@ -336,6 +339,7 @@ async function google(book: BookFacts, fetchFn: FetchFn, key: string | null): Pr
       `https://books.google.com/books?${q}`,
       fetchFn,
     );
+    if (!res && !key) throw new Error('no answer');
     for (const isbn of isbns) {
       const id = googleVolume(res?.[`ISBN:${isbn}`]?.thumbnail_url);
       if (id)
@@ -365,6 +369,7 @@ async function google(book: BookFacts, fetchFn: FetchFn, key: string | null): Pr
       volumeInfo?: { title?: string; authors?: string[]; imageLinks?: { thumbnail?: string } };
     }[];
   }>(`https://www.googleapis.com/books/v1/volumes?${q}`, fetchFn);
+  if (!res && out.length === 0) throw new Error('no answer');
   for (const item of res?.items ?? []) {
     // A volume Google has no picture for says so by leaving imageLinks out.
     if (!item.id || !GOOGLE_ID.test(item.id) || !item.volumeInfo?.imageLinks?.thumbnail) continue;
@@ -419,9 +424,10 @@ async function audible(book: BookFacts, fetchFn: FetchFn): Promise<Found[]> {
       product_images?: Record<string, string>;
     }[];
   }>(`https://${host}/1.0/catalog/products?${q}`, fetchFn);
+  if (!res) throw new Error('no answer');
   const language = languageName(book.language);
   const out: Found[] = [];
-  for (const p of res?.products ?? []) {
+  for (const p of res.products ?? []) {
     const art = p.product_images?.['500'];
     if (!art || !AUDIBLE_ART.test(art)) continue;
     // Audible names a product's language in English ("german"): a
@@ -473,13 +479,17 @@ export function inTurns<T extends { source: string; score: number }>(found: T[])
 /** What a book's own cover is: a picture, or the drawing an EPUB may carry instead. */
 const ownCoverFacts = (b: Buffer) => imageFacts(b) ?? svgFacts(b);
 
-/** The cover of the book's other format, when it has one of its own: no network needed. */
-function editionCandidate(db: DB, bookId: string): Candidate | null {
+/**
+ * The cover of the book's other format, when it has one of its own: no
+ * network needed. `sees` is whether hidden books may be shown to who is asking.
+ */
+function editionCandidate(db: DB, bookId: string, sees: boolean): Candidate | null {
   const row = db
     .prepare(
       `SELECT b.id, b.title, b.author, b.cover_path, b.found_cover_path FROM pairs p
          JOIN books b ON b.id = CASE WHEN p.ebook_id = ? THEN p.audio_id ELSE p.ebook_id END
         WHERE (p.ebook_id = ? OR p.audio_id = ?) AND p.status IN ('auto','confirmed')
+          AND ${visibleSql(sees)}
         ORDER BY CASE p.status WHEN 'confirmed' THEN 0 ELSE 1 END LIMIT 1`,
     )
     .get(bookId, bookId, bookId) as
@@ -514,14 +524,16 @@ function editionCandidate(db: DB, bookId: string): Candidate | null {
  * Ask the chosen sources for a book's cover, and keep what they have -
  * checked, and no bigger than it should be - in the book's candidate folder.
  * The best matches first, every source taking its turn; the same picture
- * from two places once.
+ * from two places once. Null when nothing was found and somebody did not
+ * answer: that is not known to be a book without a cover, and what an earlier
+ * lookup found stays.
  */
 export async function lookOnline(
   ctx: AppContext,
   bookId: string,
   sources: readonly CoverSourceName[],
   fetchFn: FetchFn = fetch,
-): Promise<Candidate[]> {
+): Promise<Candidate[] | null> {
   const book = bookFacts(ctx.db, bookId);
   if (!book || sources.length === 0) return [];
   const key = ctx.config.googleBooksKey ?? null;
@@ -537,6 +549,7 @@ export async function lookOnline(
       .flatMap((a) => (a.status === 'fulfilled' ? a.value : []))
       .map((f) => ({ ...f, score: f.score + SUITS[book.kind][f.source as CoverSourceName] })),
   ).slice(0, MAX_FETCHES);
+  if (found.length === 0 && answers.some((a) => a.status === 'rejected')) return null;
 
   const pictures = await Promise.all(
     found.map((f) => fetchAllowed(f.url, MAX_IMAGE_BYTES, 'image/*', fetchFn)),
@@ -642,8 +655,9 @@ function offered(
   bookId: string,
   row: LookupRow | null,
   sources: readonly CoverSourceName[],
+  sees: boolean,
 ): Candidate[] {
-  const local = editionCandidate(ctx.db, bookId);
+  const local = editionCandidate(ctx.db, bookId, sees);
   return [...(local ? [local] : []), ...storedCandidates(ctx, bookId, row, sources)].slice(
     0,
     MAX_CANDIDATES + 1,
@@ -655,10 +669,12 @@ export type SuggestionState = 'has-cover' | 'found' | 'none' | 'ask' | 'dismisse
 export interface Suggestions {
   state: SuggestionState;
   candidates: Candidate[];
+  /** The sources were asked just now, and could not be reached. */
+  unreachable?: boolean;
 }
 
 /** One lookup at a time per book: a second page asking while the first is out joins it. */
-const inFlight = new Map<string, Promise<Candidate[]>>();
+const inFlight = new Map<string, Promise<Candidate[] | null>>();
 
 /**
  * What to offer for a book's cover.
@@ -675,6 +691,7 @@ export async function coverSuggestions(
     look: boolean;
     auto: boolean;
     sources: readonly CoverSourceName[];
+    sees: boolean;
     fetchFn?: FetchFn;
   },
 ): Promise<Suggestions> {
@@ -683,6 +700,7 @@ export async function coverSuggestions(
   if (hasOwnCover(book)) return { state: 'has-cover', candidates: [] };
   const sources = [...new Set(opts.sources)];
   let row = readLookup(ctx.db, bookId);
+  let unreachable = false;
   if (row?.dismissed_at && !opts.look) return { state: 'dismissed', candidates: [] };
   // A lookup is still good for a fortnight - unless a source has been turned on since.
   const asked = lookedSources(row);
@@ -699,8 +717,9 @@ export async function coverSuggestions(
       inFlight.set(bookId, pending);
     }
     const online = await pending;
-    saveLookup(ctx.db, bookId, online, sources);
-    if (opts.look)
+    unreachable = online === null;
+    if (online) saveLookup(ctx.db, bookId, online, sources);
+    if (online && opts.look)
       ctx.db
         .prepare(
           'UPDATE cover_lookups SET dismissed_at = NULL, dismissed_by = NULL WHERE book_id = ?',
@@ -708,9 +727,9 @@ export async function coverSuggestions(
         .run(bookId);
     row = readLookup(ctx.db, bookId);
   }
-  const candidates = offered(ctx, bookId, row, sources);
+  const candidates = offered(ctx, bookId, row, sources, opts.sees);
   if (candidates.length) return { state: 'found', candidates };
-  return { state: row?.looked_at ? 'none' : 'ask', candidates: [] };
+  return { state: row?.looked_at ? 'none' : 'ask', candidates: [], unreachable };
 }
 
 /** The picture of candidate `n`, as the page was shown it, as a file to send or keep. */
@@ -719,8 +738,9 @@ export function candidateFile(
   bookId: string,
   n: number,
   sources: readonly CoverSourceName[],
+  sees: boolean,
 ): Candidate | null {
-  const c = offered(ctx, bookId, readLookup(ctx.db, bookId), sources)[n];
+  const c = offered(ctx, bookId, readLookup(ctx.db, bookId), sources, sees)[n];
   if (!c) return null;
   return c.source === 'edition' ? c : { ...c, file: path.join(candidateDir(ctx, bookId), c.file) };
 }
@@ -736,12 +756,13 @@ export function dismissSuggestions(db: DB, bookId: string, by: string): void {
 }
 
 /** The books a cover picked for this one also goes to: its other format, when that has none of its own. */
-function coverlessPartners(db: DB, bookId: string): string[] {
+function coverlessPartners(db: DB, bookId: string, sees: boolean): string[] {
   const rows = db
     .prepare(
       `SELECT b.id, b.cover_path, b.found_cover_path FROM pairs p
          JOIN books b ON b.id = CASE WHEN p.ebook_id = ? THEN p.audio_id ELSE p.ebook_id END
-        WHERE (p.ebook_id = ? OR p.audio_id = ?) AND p.status IN ('auto','confirmed')`,
+        WHERE (p.ebook_id = ? OR p.audio_id = ?) AND p.status IN ('auto','confirmed')
+          AND ${visibleSql(sees)}`,
     )
     .all(bookId, bookId, bookId) as {
     id: string;
@@ -794,14 +815,15 @@ export function acceptCandidate(
   bookId: string,
   n: number,
   sources: readonly CoverSourceName[],
+  sees: boolean,
 ): string[] {
-  const c = candidateFile(ctx, bookId, n, sources);
+  const c = candidateFile(ctx, bookId, n, sources, sees);
   if (!c) return [];
   const bytes = fs.readFileSync(c.file);
   // A drawn cover is taken only from the book's other format, never from elsewhere.
   const facts = c.source === 'edition' ? ownCoverFacts(bytes) : imageFacts(bytes);
   if (!coverWorthy(facts)) return [];
-  const targets = [bookId, ...coverlessPartners(ctx.db, bookId)];
+  const targets = [bookId, ...coverlessPartners(ctx.db, bookId, sees)];
   for (const id of targets) {
     keepFound(ctx, id, bytes, facts.kind, c.source);
     ctx.db.prepare('DELETE FROM cover_lookups WHERE book_id = ?').run(id);

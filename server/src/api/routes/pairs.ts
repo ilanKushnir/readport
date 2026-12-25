@@ -10,7 +10,7 @@ import { requireRole } from '../../auth/roles.js';
 import { resolveSettings } from '../../domain/settings.js';
 import { type AppContext, activeDerivedDir } from '../../context.js';
 import { recomputePairLanguages } from '../../library/language.js';
-import { nowIso } from '../../db/index.js';
+import { nowIso, prepared } from '../../db/index.js';
 import { stableId } from '../../util/ids.js';
 import { enqueueJob } from '../../jobs/queue.js';
 import {
@@ -37,37 +37,43 @@ import {
   visiblePairSql,
   visibleSql,
 } from '../../library/visibility.js';
-import { bookRowToSummary } from './library.js';
+import { bookRowToSummary, coverOf } from './library.js';
 import { healTitleGroups } from '../../translations/groups.js';
 import { ensureMatches } from '../../translations/store.js';
 
 export function registerPairRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { db } = ctx;
 
-  const pairDto = (row: Record<string, unknown>) => {
-    const handle = latestAlignment(db, String(row.id));
-    const ebook = db
-      .prepare('SELECT id, title, author, cover_path, language FROM books WHERE id = ?')
-      .get(String(row.ebook_id)) as Record<string, unknown> | undefined;
-    const audio = db
-      .prepare(
-        'SELECT id, title, author, duration_ms, cover_path, language FROM books WHERE id = ?',
-      )
-      .get(String(row.audio_id)) as Record<string, unknown> | undefined;
-    const lastJob = db
-      .prepare(
-        `SELECT state, progress, detail, error, created_at FROM jobs
-         WHERE type = 'align' AND payload_json LIKE ? ORDER BY created_at DESC LIMIT 1`,
-      )
-      .get(`%"pairId":"${String(row.id)}"%`) as
-      | {
+  /** The latest alignment run of every pair that has had one, by pair. */
+  const lastAlignJobs = () =>
+    new Map(
+      (
+        db
+          .prepare(
+            `SELECT json_extract(payload_json, '$.pairId') AS pair_id,
+                    state, progress, detail, error, created_at
+               FROM jobs WHERE type = 'align' ORDER BY created_at`,
+          )
+          .all() as {
+          pair_id: string;
           state: string;
           progress: number;
           detail: string | null;
           error: string | null;
           created_at: string;
-        }
-      | undefined;
+        }[]
+      ).map((j) => [j.pair_id, j]),
+    );
+
+  const pairDto = (row: Record<string, unknown>, jobs = lastAlignJobs()) => {
+    const handle = latestAlignment(db, String(row.id));
+    const bookOf = prepared(
+      db,
+      'SELECT id, title, author, duration_ms, language, cover_path FROM books WHERE id = ?',
+    );
+    const ebook = bookOf.get(String(row.ebook_id)) as Record<string, unknown> | undefined;
+    const audio = bookOf.get(String(row.audio_id)) as Record<string, unknown> | undefined;
+    const lastJob = jobs.get(String(row.id));
     const override = languageCode(row.language as string | null);
     const effectiveLanguage =
       override ??
@@ -111,6 +117,7 @@ export function registerPairRoutes(app: FastifyInstance, ctx: AppContext): void 
             id: String(ebook.id),
             title: String(ebook.title),
             author: (ebook.author as string) ?? null,
+            ...coverOf(ebook.cover_path),
           }
         : null,
       audio: audio
@@ -119,6 +126,7 @@ export function registerPairRoutes(app: FastifyInstance, ctx: AppContext): void 
             title: String(audio.title),
             author: (audio.author as string) ?? null,
             durationMs: (audio.duration_ms as number) ?? null,
+            ...coverOf(audio.cover_path),
           }
         : null,
       alignment: handle?.summary ?? null,
@@ -204,7 +212,8 @@ export function registerPairRoutes(app: FastifyInstance, ctx: AppContext): void 
                    p.score DESC`,
       )
       .all() as Record<string, unknown>[];
-    return { pairs: rows.map(pairDto), summary: processingSummary(sees) };
+    const jobs = lastAlignJobs();
+    return { pairs: rows.map((r) => pairDto(r, jobs)), summary: processingSummary(sees) };
   });
 
   app.get('/api/pairs/:id', async (req, reply) => {

@@ -235,14 +235,6 @@ export type JobsResponse = z.infer<typeof jobsResponseSchema>;
  */
 export const roleSchema = z.enum(['admin', 'curator', 'reader']);
 export type Role = z.infer<typeof roleSchema>;
-export const ROLE_LABELS: Record<Role, { label: string; blurb: string }> = {
-  admin: { label: 'Admin', blurb: 'Everything: users, libraries, models, server settings.' },
-  curator: {
-    label: 'Curator',
-    blurb: 'Confirms and dismisses pairs, starts alignments, watches the queue.',
-  },
-  reader: { label: 'Reader', blurb: 'Reads and listens; own progress, bookmarks and downloads.' },
-};
 
 const usernameSchema = z
   .string()

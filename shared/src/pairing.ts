@@ -30,17 +30,6 @@ export function lengthRatioScore(ratio: number): number {
 }
 
 /**
- * Whether to show this ratio as agreement or as a warning.
- *
- * Derived from the score rather than a second band of its own, so the card
- * can never contradict the number it is explaining - which is exactly what
- * it did when a 0.56 ratio earned a tick beside a 37% title.
- */
-export function lengthRatioOk(ratio: number): boolean {
-  return lengthRatioScore(ratio) >= 0.5;
-}
-
-/**
  * Titles must agree for two files to be the same book.
  *
  * Below this, nothing else can carry the pair. Sharing an author is not
